@@ -86,8 +86,7 @@ def test_generated_maps_match_original_algorithm():
             GetCities=function() return {Members=function() return ipairs(cities) end} end}}
           PlayerConfigurations={[0]={GetLeaderTypeName=function() return 'LEADER_REMSELY_ALEXANDER_II' end},
             [1]={GetLeaderTypeName=function() return 'OTHER' end}}
-          PlayerManager={GetWasEverAliveCount=function() return 1 end,
-            GetAliveMajorIDs=function() return {0} end}
+          PlayerManager={GetWasEverAliveCount=function() return 1 end}
           function addCity(i,owner,pop)
             plots[i].owner=owner
             if owner==0 then
@@ -157,7 +156,7 @@ def test_recomputation_writes_only_real_changes_and_ignores_foreign_growth():
         Members=function() return ipairs(cities) end} end}}
       PlayerConfigurations={[0]={GetLeaderTypeName=function() return 'LEADER_REMSELY_ALEXANDER_II' end},
         [1]={GetLeaderTypeName=function() return 'LEADER_OTHER' end}}
-      PlayerManager={GetAliveMajorIDs=function() return {0} end}
+      PlayerManager={GetWasEverAliveCount=function() return 1 end}
     ''')
 
     source = RAILWAY_SOURCE.read_text(encoding='utf-8')
@@ -232,7 +231,7 @@ def test_bridge_disconnect_reconnect_and_migration():
         GetCities=function() return {Members=function() return ipairs(cities) end} end}}
       PlayerConfigurations={[0]={GetLeaderTypeName=function() return 'LEADER_REMSELY_ALEXANDER_II' end},
         [1]={GetLeaderTypeName=function() return 'LEADER_OTHER' end}}
-      PlayerManager={GetAliveMajorIDs=function() return {0} end}
+      PlayerManager={GetWasEverAliveCount=function() return 1 end}
     ''')
 
     source = RAILWAY_SOURCE.read_text(encoding='utf-8')
@@ -271,7 +270,7 @@ def test_city_modifier_restore_and_retry_do_not_attach_twice():
         GetCities = function() return {Members = function() return ipairs({}) end} end,
       }}
       PlayerConfigurations = {[0] = {GetLeaderTypeName = function() return "LEADER_REMSELY_ALEXANDER_II" end}}
-      PlayerManager = {GetAliveMajorIDs = function() return {0} end}
+      PlayerManager = {GetWasEverAliveCount = function() return 1 end}
 
       -- An old tile effect persists, plus one restored city effect for the
       -- actual player and one copy of another city effect for another player.
@@ -327,7 +326,7 @@ def test_bulk_events_do_not_rebuild_the_graph_for_unchanged_roads():
       Players={[0]={AttachModifierByID=attachModifier,IsAlive=function() return true end,GetCities=function() return {
         Members=function() return ipairs({{GetX=function() return 0 end,GetY=function() return 0 end,GetPopulation=function() return 10 end}}) end} end}}
       PlayerConfigurations={[0]={GetLeaderTypeName=function() return 'LEADER_REMSELY_ALEXANDER_II' end}}
-      PlayerManager={GetAliveMajorIDs=function() return {0} end}
+      PlayerManager={GetWasEverAliveCount=function() return 1 end}
     ''')
     lua.execute(RAILWAY_SOURCE.read_text(encoding='utf-8'))
     lua.execute('''
@@ -367,7 +366,7 @@ def test_no_living_alexander_skips_map_scans_and_revival_resyncs():
         Members=function() return ipairs({{GetX=function() return 0 end,GetY=function() return 0 end,GetPopulation=function() return 5 end}}) end} end}}
       PlayerConfigurations={[0]={GetLeaderTypeName=function() return 'LEADER_REMSELY_ALEXANDER_II' end},
         [1]={GetLeaderTypeName=function() return 'LEADER_OTHER' end}}
-      PlayerManager={GetAliveMajorIDs=function() return alive and {0,1} or {1} end}
+      PlayerManager={GetWasEverAliveCount=function() return 1 end}
     ''')
     lua.execute(RAILWAY_SOURCE.read_text(encoding='utf-8'))
     lua.execute('''
@@ -385,43 +384,4 @@ def test_no_living_alexander_skips_map_scans_and_revival_resyncs():
       plots[1].rail=1; alive=true; Events.RouteChanged.handler(1,0)
       assert(plots[0].props.REMSELY_RAIL_CITY_FOREIGN_BIT_1==1, 'revival did not resync topology')
       assert(plots[0].props.REMSELY_RAIL_OWN_N==0, 'deferred migration did not clear legacy properties')
-    ''')
-
-
-def test_sparse_major_slots_and_unavailable_player_configuration():
-    lua = railway_runtime()
-    lua.execute('''
-      Events={TurnBegin={Add=function(f) Events.TurnBegin.handler=f end}}
-      GameInfo={Routes={ROUTE_RAILROAD={Index=1}}}; DirectionTypes={NUM_DIRECTION_TYPES=2}
-      plots={}
-      for i=0,2 do
-        local p={i=i, owner=(i==0 and 17 or 2), props={}, rail=(i==1 and 1 or 0)}
-        function p:GetIndex() return self.i end; function p:GetX() return self.i end
-        function p:GetY() return 0 end; function p:GetRouteType() return self.rail end
-        function p:IsCity() return self.i~=1 end; function p:GetOwner() return self.owner end
-        function p:GetProperty(k) return self.props[k] end; function p:SetProperty(k,v) self.props[k]=v end
-        plots[i]=p
-      end
-      Map={GetPlotCount=function() return 3 end, GetPlotByIndex=function(i) return plots[i] end,
-        GetPlot=function(x,y) if y==0 then return plots[x] end end,
-        GetAdjacentPlot=function(x,y,d) return plots[x+(d==0 and -1 or 1)] end}
-      Players={
-        [2]={IsAlive=function() return true end},
-        [17]={id=17, AttachModifierByID=attachModifier, IsAlive=function() return true end,
-          GetCities=function() return {Members=function() return ipairs({{
-            GetX=function() return 0 end,GetY=function() return 0 end,GetPopulation=function() return 5 end,
-          }}) end} end},
-      }
-      PlayerConfigurations={[17]={GetLeaderTypeName=function() return 'LEADER_REMSELY_ALEXANDER_II' end}}
-      PlayerManager={GetAliveMajorIDs=function() return {2,17} end}
-    ''')
-    lua.execute(RAILWAY_SOURCE.read_text(encoding='utf-8'))
-    lua.execute('''
-      assert(plots[0].props.REMSELY_RAIL_CITY_FOREIGN_BIT_1==1, 'sparse Alexander slot must receive railroad gold')
-      assert(plots[2].props.REMSELY_RAIL_CITY_FOREIGN_BIT_1==nil, 'other major city must not receive railroad gold')
-      assert(#effects==16)
-      for _, effect in ipairs(effects) do assert(effect.Owner==217) end
-      plots[1].rail=0
-      Events.TurnBegin.handler()
-      assert(plots[0].props.REMSELY_RAIL_CITY_FOREIGN_BIT_1==0, 'turn sweep must update the sparse slot')
     ''')

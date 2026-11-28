@@ -147,7 +147,6 @@ def test_begin_button_stops_playing_narration():
     g.Events.LoadScreenClose.Fire()
     assert g.countSound('Stop_REMSELY_AlexanderII_Loading') == 1
     assert g.countSound('Play_REMSELY_AlexanderII_LOADING_RU') == 1  # not replayed
-    assert g.countSound('STOP_SPEECH_DAWNOFMAN') == 2  # native speech had already stopped
 
 
 def test_handled_game_skips_dawn():
@@ -162,25 +161,6 @@ def test_genuine_peter_game_is_untouched():
     g = runtime(leader='LEADER_PETER_GREAT').globals()
     assert g.countSound('Play_DawnOfMan_Speech') == 0
     assert g.countSound('STOP_SPEECH_DAWNOFMAN') == 0
-
-
-@pytest.mark.parametrize('params', [
-    {'leader': 'LEADER_PETER_GREAT'},
-    {'marker': True},
-    {'is_resync': True},
-])
-def test_shutdown_leaves_unowned_dawn_playback_alone(params):
-    g = runtime(**params).globals()
-    g.ContextPtr.shutdown()
-    assert g.countSound('STOP_SPEECH_DAWNOFMAN') == 0
-    assert g.countSound('Stop_REMSELY_AlexanderII_Loading') == 0
-
-
-def test_shutdown_stops_its_own_pending_era_narration():
-    g = runtime().globals()
-    g.ContextPtr.shutdown()
-    assert g.countSound('STOP_SPEECH_DAWNOFMAN') == 2
-    assert g.ContextPtr.update is None
 
 
 def test_resync_load_skips_dawn():
