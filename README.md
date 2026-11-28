@@ -1,25 +1,28 @@
 [![English](https://img.shields.io/badge/lang-English-blue)](README.md) [![Русский](https://img.shields.io/badge/lang-Русский-red)](README.ru.md)
 
-# Remsely's Alexander II
+# Remsely's Russian Empire: Alexander II
 
-A Civilization VI mod: **Alexander II, the Tsar Liberator**, as an alternate leader of Russia.
+A Civilization VI mod: **Alexander II, the Emperor-Liberator**, as an alternate leader of Russia.
 
 ![Preview](workshop/preview.png)
 
 ## What's in the mod
 
-**Leader ability: The Great Reforms**
-- *Emancipation of the Serfs:* Builders have +1 charge, Pastures get +1 Production, and Farms get +1 Food for every 2 adjacent Farms (max +2 at 4).
-- *Zemstvo Reform:* cities with an assigned Governor get +2 Culture and +4 Loyalty; from the Medieval Era the bonus grows by +1 Culture and +2 Loyalty with every new era (Future Era: +9 and +18).
-- *Military Reform:* unit upgrades cost 50% less Gold.
+**The Great Reforms**
 
-**AI agenda: The Liberator.** Likes civilizations that have kept the peace for a long time; dislikes those that recently declared war.
+- *Emancipation of the Serfs.* Builders gain +1 charge from the Industrial Era.
+- *Zemstvos.* The empire gains one Governor title on entering the Industrial Era. From that era, cities with an assigned Governor get +10% growth, shown separately in the city Food tooltip.
+- *Railway Network.* Each of your cities gets +1 Gold for each rail-connected foreign city, including city-states, and +1 Production for each other rail-connected city you own. Each bonus is capped separately by the city's population. Hover over Production or Gold in the city panel to see the railway contribution.
+
+**AI agenda: The Liberator.** Alexander likes civilizations that have kept the peace and dislikes recent declarations of war. The agenda gives +3 for a shared religion and −12 when the game's standard condition for conversion of his own cities applies. The AI prefers Eastern Orthodoxy when founding a religion and favors Holy War when the casus belli is available.
 
 **A 3D leader on the diplomacy screen** — Alexander stands in his own hall in the portrait's pose and breathes, blinks and shifts his weight in his idle loop.
 
-**Also:** a researched 45-name city list led by Saint Petersburg (Moscow, Odessa, Kharkov, Sevastopol, Vladivostok, Tashkent, Baku, Riga…), black-and-gold border colors, a loading screen background, a diplomacy background, 31 diplomacy lines and a Civilopedia page, in English and Russian.
+**Also included.** Saint Petersburg is the capital and Alexander's city list includes 14 new names, such as Odessa, Kharkov, Sevastopol, Vladivostok, Tashkent, Baku and Riga. The mod adds black-and-gold border colors, loading and diplomacy backgrounds, diplomatic text specific to Alexander and a Civilopedia page. Text is available in English and Russian.
 
-Requires Rise and Fall; Gathering Storm is recommended (the Future Era). Platforms: Windows and macOS (BLPs are built for both; the mod has not been tested in game on macOS).
+**Voice (Windows).** Alexander speaks Russian with English or Russian subtitles. The build includes recordings for 31 core diplomacy texts and trial routes for 137 additional recordings covering statements, agenda reasons and the trade interface. The loading narrator follows the native era introduction and plays in Russian or English according to the game audio language. See the [in-game checklist](docs/en/TESTING.md) for remaining checks on individual lines, scene exits, trade, loading and saves.
+
+Requires Gathering Storm. Art packages are built for Windows and macOS; voice integration currently targets Windows. The mod has not been tested in game on macOS.
 
 ## Install
 
@@ -27,7 +30,7 @@ Requires Rise and Fall; Gathering Storm is recommended (the Future Era). Platfor
 
 1. Download `RemselysAlexanderII-vX.zip` from the [Releases](https://github.com/Remsely/civ6-russia-alexander-ii/releases) section (a `.sha256` sits next to it).
 2. Unpack the `RemselysAlexanderII` folder into `Documents\My Games\Sid Meier's Civilization VI\Mods\`.
-3. In game: "Additional Content" → "Mods", enable **Remsely's Alexander II**. The leader appears among Russia's leaders in a new game.
+3. In game: "Additional Content" → "Mods", enable **Remsely's Russian Empire: Alexander II**. The leader appears among Russia's leaders in a new game.
 
 Colors and city lists are written into the save at game creation; start a new game to test changes to them.
 
@@ -53,7 +56,7 @@ Documentation:
 - [docs/en/terms.md](docs/en/terms.md) — the game terms glossary;
 - [CHANGELOG.md](CHANGELOG.md) — version history.
 
-The current development branch contains v1.5.0 changes; published releases may differ.
+See the [v2.0.0-alpha release](https://github.com/Remsely/civ6-russia-alexander-ii/releases/tag/v2.0.0-alpha) and the [roadmap](ROADMAP.md) for the remaining checks and future work.
 
 The `reference/` folder (in `.gitignore`) consists of links to game files and database dumps — see "Окружение" in [CLAUDE.md](CLAUDE.md).
 
