@@ -1,13 +1,14 @@
 """Exercise the actual deal-view wildcard extension using vanilla-like stubs."""
 from pathlib import Path
 
+import pytest
 from lupa import LuaRuntime
 
 
 HOOK = Path('mod/UI/DiplomacyDealView_REMSELY_Voice.lua')
 
 
-def make_view():
+def make_view(before_hook=''):
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.execute('''
         lines = {}; calls = {}; subtitleCalls = {}; shown = false; other = "LEADER_REMSELY_ALEXANDER_II";
@@ -63,8 +64,66 @@ def make_view():
         function OnHide() shown = false end
         function OnShutdown() end
     ''')
+    lua.execute(before_hook)
     lua.execute(HOOK.read_text(encoding='utf-8'))
     return lua
+
+
+@pytest.mark.parametrize('missing_callback', [
+    'SetLeaderDialog', 'UpdateDealStatus', 'OnShow', 'OnHide', 'OnShutdown',
+])
+def test_view_without_the_stock_callback_contract_is_left_unmodified(missing_callback):
+    lua = make_view(f'''
+        {missing_callback} = nil;
+        callbacks = {{SetLeaderDialog=SetLeaderDialog, UpdateDealStatus=UpdateDealStatus,
+            OnShow=OnShow, OnHide=OnHide, OnShutdown=OnShutdown}};
+    ''')
+    lua.execute('''
+        assert(SetLeaderDialog == callbacks.SetLeaderDialog);
+        assert(UpdateDealStatus == callbacks.UpdateDealStatus);
+        assert(OnShow == callbacks.OnShow);
+        assert(OnHide == callbacks.OnHide);
+        assert(OnShutdown == callbacks.OnShutdown);
+        assert(#dealUpdatedHandlers == 1 and dealUpdatedHandlers[1] == OnDealUpdated);
+    ''')
+
+
+def test_host_callback_arguments_and_return_values_are_preserved():
+    lua = make_view('''
+        names = {'SetLeaderDialog', 'UpdateDealStatus', 'OnShow', 'OnHide', 'OnShutdown'};
+        for _, name in ipairs(names) do
+          local previous = _G[name];
+          _G[name] = function(...)
+            previous(...);
+            local first, second, third = ...;
+            return first, second, third;
+          end;
+        end;
+    ''')
+    lua.execute('''
+        for _, name in ipairs(names) do
+          local first, second, third = _G[name]('host sentinel', nil, 'tail');
+          assert(first == 'host sentinel' and second == nil and third == 'tail', name);
+        end;
+        local key, unused, tail = SetLeaderDialog('LOC_DIPLO_DEAL_INTRO', nil, 'tail');
+        assert(key == 'LOC_DIPLO_DEAL_INTRO_REMSELY_ALEXANDER_II' and unused == nil and tail == 'tail');
+    ''')
+
+
+@pytest.mark.parametrize('invalid_player_id', ['-1', 'nil'])
+def test_pending_player_id_is_never_looked_up(invalid_player_id):
+    lua = make_view('''
+        local function rejectInvalidLookup(_, id)
+          assert(type(id) == 'number' and id >= 0, 'invalid player ID reached engine collection');
+        end
+        setmetatable(PlayerConfigurations, {__index=rejectInvalidLookup});
+        setmetatable(Players, {__index=rejectInvalidLookup});
+    ''')
+    lua.execute(f'ms_OtherPlayerID = {invalid_player_id}; OnShow(); UpdateDealStatus()')
+    assert lua.eval('#calls') == 0
+    assert lua.eval('#subtitleCalls') == 0
+    assert lua.eval('lines[1][1]') == 'LOC_DIPLO_DEAL_INTRO'
+    assert lua.eval('lines[2][1]') == 'LOC_DIPLO_DEAL_UNFAIR'
 
 
 def test_batches_opening_and_deduplicates_repeated_status_refresh():

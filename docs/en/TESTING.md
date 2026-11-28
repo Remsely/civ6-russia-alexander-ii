@@ -47,7 +47,11 @@ Speed-up: FireTuner — grant techs, change era, assign a Governor.
 
 - [ ] Saving and loading a game.
 - [ ] Russian and English interface (switch the game language).
+- [ ] With Gathering Storm and only this community mod enabled, start a game, inspect the city yield tooltips, and open and close diplomacy and trade with AI Alexander.
+- [ ] With CQUI and Quick Deals enabled, check the city tooltips and the diplomacy trade view. Changing quantities should only update the subtitles. Closing a deal through Quick Deals should not start a voice line.
 - [ ] The mod alongside BBG and BBM: loads without errors, bonuses don't double.
+
+The mod requires the official Gathering Storm expansion. Loading narration replaces `UI/LoadScreen.lua`. If another mod replaces the same Lua file, load order determines which script runs.
 
 ## Logs
 

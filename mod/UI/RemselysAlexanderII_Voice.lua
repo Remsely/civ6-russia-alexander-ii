@@ -258,6 +258,7 @@ local function DetachDawnTick()
 end
 
 function StopLoadingDawn()
+    local nativeDawnPending = dawnNarrationDeadline ~= nil;
     dawnNarrationDeadline = nil;
     DetachDawnTick();
     Events.LoadScreenClose.Remove(OnDawnCancel);
@@ -265,7 +266,7 @@ function StopLoadingDawn()
         dawnNarrationStarted = false;
         UI.PlaySound("Stop_REMSELY_AlexanderII_Loading");
     end
-    UI.PlaySound("STOP_SPEECH_DAWNOFMAN");
+    if nativeDawnPending then UI.PlaySound("STOP_SPEECH_DAWNOFMAN"); end
 end
 
 -- The player pressed "begin" on the loading screen: the vanilla handler already
@@ -274,14 +275,7 @@ end
 OnDawnCancel = function()
     if dawnNarrationDeadline == nil and not dawnNarrationStarted then return; end
     print("REMSELY voice: InGame dawn cancelled at load screen close");
-    dawnNarrationDeadline = nil;
-    DetachDawnTick();
-    Events.LoadScreenClose.Remove(OnDawnCancel);
-    if dawnNarrationStarted then
-        dawnNarrationStarted = false;
-        UI.PlaySound("Stop_REMSELY_AlexanderII_Loading");
-    end
-    UI.PlaySound("STOP_SPEECH_DAWNOFMAN");
+    StopLoadingDawn();
 end
 
 local function FinishDawnNarration()

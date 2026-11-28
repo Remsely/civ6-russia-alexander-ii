@@ -36,7 +36,7 @@ local InitializeMapState
 -- scans in those games (and while he is eliminated). Forget the snapshot so a
 -- revived Alexander is rebuilt from the actual map on the next relevant event.
 local function HasLivingAlexander()
-	for playerID = 0, PlayerManager.GetWasEverAliveCount() - 1, 1 do
+	for _, playerID in ipairs(PlayerManager.GetAliveMajorIDs()) do
 		local player = Players[playerID]
 		local config = PlayerConfigurations[playerID]
 		if player ~= nil and player:IsAlive() and config ~= nil
@@ -264,10 +264,11 @@ end
 
 local function RecomputeAll()
 	if knownRails == nil then knownRails, knownCities = ReadTopology() end
-	for playerID = 0, PlayerManager.GetWasEverAliveCount() - 1, 1 do
+	for _, playerID in ipairs(PlayerManager.GetAliveMajorIDs()) do
 		local player = Players[playerID]
-		if player ~= nil and player:IsAlive()
-			and PlayerConfigurations[playerID]:GetLeaderTypeName() == "LEADER_REMSELY_ALEXANDER_II" then
+		local config = PlayerConfigurations[playerID]
+		if player ~= nil and player:IsAlive() and config ~= nil
+			and config:GetLeaderTypeName() == "LEADER_REMSELY_ALEXANDER_II" then
 			RecomputePlayer(playerID, player)
 		end
 	end

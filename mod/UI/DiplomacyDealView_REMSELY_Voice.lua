@@ -6,6 +6,12 @@ local previousOnShow = OnShow;
 local previousOnHide = OnHide;
 local previousOnShutdown = OnShutdown;
 
+-- Another interface may still load the vanilla extensions without exposing
+-- these entry points. In that case leave the host view in control.
+if type(previousSetLeaderDialog) ~= "function" or type(previousUpdateDealStatus) ~= "function"
+    or type(previousOnShow) ~= "function" or type(previousOnHide) ~= "function"
+    or type(previousOnShutdown) ~= "function" then return; end
+
 local ourDealKeys = {
     LOC_DIPLOMACY_DEAL_INVALID = true,
     LOC_DIPLO_DEAL_INTRO = true,
@@ -29,8 +35,10 @@ local subtitleText = nil;
 local subtitleRightEdge = nil;
 
 local function IsAlexander()
-    local config = PlayerConfigurations[ms_OtherPlayerID];
-    local player = Players[ms_OtherPlayerID];
+    local playerID = ms_OtherPlayerID;
+    if type(playerID) ~= "number" or playerID < 0 then return false; end
+    local config = PlayerConfigurations[playerID];
+    local player = Players[playerID];
     return config ~= nil and player ~= nil and not player:IsHuman()
         and config:GetLeaderTypeName() == "LEADER_REMSELY_ALEXANDER_II";
 end
@@ -77,22 +85,26 @@ local function PublishDisplayedLine(allowSpeech)
     LuaEvents.REMSELY_DealLine(ms_OtherPlayerID, allowSpeech and key or "");
 end
 
-function SetLeaderDialog(leaderDialog, leaderEffect)
+function SetLeaderDialog(leaderDialog, ...)
     if IsAlexander() and ourDealKeys[leaderDialog] then
         pendingKey = leaderDialog;
-        return previousSetLeaderDialog(leaderDialog .. "_REMSELY_ALEXANDER_II", leaderEffect);
+        return previousSetLeaderDialog(leaderDialog .. "_REMSELY_ALEXANDER_II", ...);
     end
     pendingKey = nil;
-    return previousSetLeaderDialog(leaderDialog, leaderEffect);
+    return previousSetLeaderDialog(leaderDialog, ...);
+end
+
+local function FinishBatch(allowSpeech, ...)
+    batchDepth = batchDepth - 1;
+    PublishDisplayedLine(allowSpeech);
+    return ...;
 end
 
 -- The view can set a temporary string and overwrite it during one status
 -- update. Publish only the final displayed string and suppress unchanged keys.
 function UpdateDealStatus(...)
     batchDepth = batchDepth + 1;
-    previousUpdateDealStatus(...);
-    batchDepth = batchDepth - 1;
-    PublishDisplayedLine(false);
+    return FinishBatch(false, previousUpdateDealStatus(...));
 end
 
 function OnShow(...)
@@ -100,9 +112,7 @@ function OnShow(...)
     publishedKey = nil;
     publishedPlayer = nil;
     batchDepth = batchDepth + 1;
-    previousOnShow(...);
-    batchDepth = batchDepth - 1;
-    PublishDisplayedLine(true);
+    return FinishBatch(true, previousOnShow(...));
 end
 
 function OnHide(...)
@@ -111,7 +121,7 @@ function OnHide(...)
     pendingKey = nil;
     publishedKey = nil;
     publishedPlayer = nil;
-    previousOnHide(...);
+    return previousOnHide(...);
 end
 
 -- OnDealUpdated is registered by vanilla before wildcard includes. Usually
@@ -126,5 +136,5 @@ LuaEvents.DiploPopup_DealUpdated.Add(OnDealUpdatedComplete);
 function OnShutdown(...)
     ClearSubtitle();
     LuaEvents.DiploPopup_DealUpdated.Remove(OnDealUpdatedComplete);
-    previousOnShutdown(...);
+    return previousOnShutdown(...);
 end
