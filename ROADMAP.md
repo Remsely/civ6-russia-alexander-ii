@@ -14,7 +14,7 @@ The prerelease was published on GitHub on 31 October 2026. The player confirmed 
 
 ## v2.0.0 — reforms and voice
 
-**Status:** the Windows test build includes the reforms, railways, religious agenda and expanded voice coverage. Final in-game checks are pending. The alpha has not been published.
+The [v2.0.0-alpha prerelease](https://github.com/Remsely/civ6-russia-alexander-ii/releases/tag/v2.0.0-alpha) includes the reforms, railways, religious agenda and expanded voice coverage. The in-game checks listed below continue.
 
 - [x] Rework the ability: from the Industrial Era, +1 Builder charge, a one-time Governor title and +10% growth for cities with an assigned Governor; remove Pasture Production, the unit upgrade discount and (3 Nov 2026) the Farm adjacency bonus entirely.
 - [x] Implement the railway network. Each city gets +1 Production per other rail-connected own city and +1 Gold per rail-connected foreign city. Each bonus is capped separately by the receiving city's population. City-states and civilizations at war count. Gathering Storm is required.
@@ -27,7 +27,7 @@ The prerelease was published on GitHub on 31 October 2026. The player confirmed 
 - [ ] Test the loading narration and volume, extended dialogue and both defeat variants in game; refine takes with outstanding feedback. Trial routes for 137 additional recordings cover statements, agenda reasons and trade UI; their reachability and playback are not yet confirmed. [Voice audit (Russian)](docs/voice-coverage.ru.md).
 - [x] Integrate the Russian and English loading narrators. The player confirmed playback in the installed build; Alexander's diplomacy lines stay in Russian with RU/EN subtitles.
 - [ ] Verify narration for both audio languages across eras, restarts and saved games. Check the latest diplomacy exit-button fix, plus trade subtitles and voice during quantity edits, with and without UI mods.
-- [ ] Complete text review, final checks, release versioning and packaging.
+- [x] Finalize the alpha descriptions, version and verified package for GitHub.
 - [x] Pause-menu restart narration: register the loading screen in both FrontEnd and InGame. User reported the restart worked; logs show the early handler running and the fallback skipping. Other eras and languages remain to be tested. [Release notes](docs/v2.0.0-alpha-release-notes.md), [technical history (Russian)](docs/voice-integration.ru.md), [release checklist](docs/v2.0.0-alpha-release-checklist.md).
 
 ## v2.5.0 — a living leader

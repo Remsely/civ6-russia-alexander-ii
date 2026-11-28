@@ -28,7 +28,7 @@ Speed-up: FireTuner — grant techs, change era, assign a Governor.
 - [ ] Complete a second load from the migrated build. The player's first check on 29 November looked successful. Autosaves on turns 107 and 108 contained one instance of each city modifier and no active legacy plot flags. Check that the city total and tooltip remain correct after reopening a migrated save.
 - [ ] Check the caps independently. A city with Population 10, 15 connected own cities and 20 connected foreign cities gets +10 Production and +10 Gold. Test growth and confirm both caps update.
 - [ ] Check the bonus after a segment is built and after a capture. If it does not update immediately, confirm it recalculates at the start of the next turn. The Military Engineer builds railroads after Steam Power for 1 Iron + 1 Coal per tile.
-- [ ] The old Zemstvos are gone: no Culture or Loyalty in Governor cities.
+- [ ] Zemstvos grant no additional Culture or Loyalty to cities with a Governor.
 - [ ] AI Alexander plays without errors, the agenda fires (likes peaceful, dislikes recent aggressors).
 - [ ] With AI Alexander, verify +3 for a shared religion and −12 for conversion of his own city. Check the displayed reasons, the separate standard conversion modifier and behavior without a founded religion. Repeat a conversion and confirm that no custom accumulating penalty appears.
 - [ ] Observe which religion AI Alexander founds when Eastern Orthodoxy is available. When Holy War is available, record the casus belli the AI uses if it declares one. These settings are preferences.

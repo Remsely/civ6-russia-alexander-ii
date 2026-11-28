@@ -11,8 +11,8 @@ A Civilization VI mod: **Alexander II, the Emperor-Liberator**, as an alternate 
 **The Great Reforms**
 
 - *Emancipation of the Serfs.* Builders gain +1 charge from the Industrial Era.
-- *Zemstvos.* The empire gains one Governor title on entering the Industrial Era. From that era, cities with an assigned Governor get +10% growth.
-- *Railway Network.* Every city gets +1 Gold for each rail-connected foreign city, including city-states, and +1 Production for each other rail-connected city you own. Each bonus is capped separately by the city's population. Hover over Production or Gold in the city panel to see the railway contribution.
+- *Zemstvos.* The empire gains one Governor title on entering the Industrial Era. From that era, cities with an assigned Governor get +10% growth, shown separately in the city Food tooltip.
+- *Railway Network.* Each of your cities gets +1 Gold for each rail-connected foreign city, including city-states, and +1 Production for each other rail-connected city you own. Each bonus is capped separately by the city's population. Hover over Production or Gold in the city panel to see the railway contribution.
 
 **AI agenda: The Liberator.** Alexander likes civilizations that have kept the peace and dislikes recent declarations of war. The agenda gives +3 for a shared religion and −12 when the game's standard condition for conversion of his own cities applies. The AI prefers Eastern Orthodoxy when founding a religion and favors Holy War when the casus belli is available.
 
@@ -56,7 +56,7 @@ Documentation:
 - [docs/en/terms.md](docs/en/terms.md) — the game terms glossary;
 - [CHANGELOG.md](CHANGELOG.md) — version history.
 
-The current development branch contains v2.0.0-alpha release preparation; published releases may differ. See the [roadmap](ROADMAP.md) and [draft release notes](docs/v2.0.0-alpha-release-notes.md).
+See the [v2.0.0-alpha release](https://github.com/Remsely/civ6-russia-alexander-ii/releases/tag/v2.0.0-alpha) and the [roadmap](ROADMAP.md) for the remaining checks and future work.
 
 The `reference/` folder (in `.gitignore`) consists of links to game files and database dumps — see "Окружение" in [CLAUDE.md](CLAUDE.md).
 
