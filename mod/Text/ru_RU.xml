@@ -12,6 +12,9 @@
     <Replace Tag="LOC_REMSELY_RAILWAY_YIELD_TOOLTIP" Language="ru_RU">
       <Text>{Value : number +#.#;-#.#} от железнодорожной сети</Text>
     </Replace>
+    <Replace Tag="LOC_REMSELY_ZEMSTVO_GROWTH_TOOLTIP" Language="ru_RU">
+      <Text>{Value} Бонус к росту от земств</Text>
+    </Replace>
     <Replace Tag="LOC_TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS_DESCRIPTION" Language="ru_RU">
       <Text>Освобождение крестьян. Начиная с Промышленной эры строители получают +1 [ICON_Charges] заряд.[NEWLINE][NEWLINE]Земства. При вступлении в Промышленную эру империя получает 1 [ICON_Governor] титул губернатора. С этой эры города с назначенным губернатором получают +10% к росту.[NEWLINE][NEWLINE]Железнодорожная сеть. Каждый ваш город получает доход за другие города, с которыми он связан непрерывной железной дорогой. Каждый свой город дает +1 [ICON_Production] производства, каждый иностранный город, включая города-государства, дает +1 [ICON_Gold] золота. Каждый бонус отдельно ограничен населением города, который его получает. Железнодорожный доход указан в подсказках города отдельной строкой.</Text>
     </Replace>

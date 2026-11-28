@@ -20,7 +20,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Мод лидера — это база данных, тексты, 2D-арт и 3D-ассет лидера:
 - `RemselysAlexanderII.modinfo` (пишется руками) описывает файлы и действия: во FrontEnd `Data/Config.sql` (экран выбора лидера), во InGame `Data/GameDefines.sql` (всё остальное); `Data/Icons.sql` (иконка лидера), `Data/Colors.sql` (цвета), `Text/{en_US,ru_RU}.xml`, `UpdateArt` с `RemselysAlexanderII.dep`.
-- `Lua/RemselysAlexanderII_Railways.lua` хранит рассчитанную связность в свойствах клетки центра. SQL-модификаторы начисляют производство и золото городу с отдельным пределом по населению для каждого ресурса. `UI/RemselysAlexanderII_RailwayYield.lua` выводит прибавку в подсказках города.
+- `Lua/RemselysAlexanderII_Railways.lua` хранит рассчитанную связность в свойствах клетки центра. SQL-модификаторы начисляют производство и золото городу с отдельным пределом по населению для каждого ресурса. `UI/RemselysAlexanderII_CityYields.lua` показывает доход от железных дорог и бонус роста от земств в подсказках города.
 - `art/source/` — исходные картинки; `tools/slice_art.py` режет их в `art/build/` (не в git), `tools/make_art.py` генерирует `Textures/*.dds|.tex`, `XLPs/`, `ArtDefs/`, `.dep`, `Data/Icons.sql`. BLP (`Platforms/{Windows,MacOS}/BLPs/`) собирает `tools/build.py` (cooker SDK); после изменения картинок их нужно пересобрать.
 - `tools/validate.py`, `tools/install.py` — проверка и установка. `art/prompts.md` — промпты для нейросетей.
 - `reference/` — в `.gitignore`: ванильные файлы игры, образцы модов, копии баз.

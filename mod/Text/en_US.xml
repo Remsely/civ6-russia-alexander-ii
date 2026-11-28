@@ -10,6 +10,9 @@
     <Replace Tag="LOC_REMSELY_RAILWAY_YIELD_TOOLTIP" Language="en_US">
       <Text>{Value : number +#.#;-#.#} from the railway network</Text>
     </Replace>
+    <Replace Tag="LOC_REMSELY_ZEMSTVO_GROWTH_TOOLTIP" Language="en_US">
+      <Text>{Value} Growth bonus from zemstvos</Text>
+    </Replace>
     <Replace Tag="LOC_TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS_DESCRIPTION" Language="en_US">
       <Text>Emancipation of the Serfs. Starting in the Industrial Era, Builders have +1 [ICON_Charges] charge.[NEWLINE][NEWLINE]Zemstvos. On entering the Industrial Era, gain 1 [ICON_Governor] Governor title. From that era onward, cities with an assigned Governor get +10% growth.[NEWLINE][NEWLINE]Railway Network. Each of your cities gets +1 [ICON_Production] Production per other city you own that is connected to it by continuous railroad, and +1 [ICON_Gold] Gold per connected foreign city, including city-states. Each bonus is capped separately by the receiving city's population. The city's yield tooltips list the railway income separately.</Text>
     </Replace>
