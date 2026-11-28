@@ -2,14 +2,14 @@
 
 Английское зеркало: [`../en/RELEASING.md`](../en/RELEASING.md). Проверка перед релизом — [`TESTING.md`](TESTING.md).
 
-Версия релиза (например, `1.0.0-alpha`) лежит в файле `VERSION` и попадает в имя архива и тег. Атрибут `version` в `.modinfo` остаётся целым числом: другого игра не принимает; повышайте его вместе с `VERSION`.
+Из файла `VERSION` берётся версия для имени архива и тега. При подготовке новой версии повысьте её вместе с целочисленным атрибутом `version` в `.modinfo`.
 
 ## Перед релизом
 
 1. `.venv\Scripts\python.exe tools\validate.py` — 0 ошибок.
-2. `.venv\Scripts\python.exe tools\install.py`, новая партия, проход по [`TESTING.md`](TESTING.md); в логах нет ошибок.
+2. Запустите `.venv\Scripts\python.exe tools\install.py`, пройдите игровые проверки и просмотрите записи мода в логах. Цвета и список городов проверяйте в новой партии. Если выпуск меняет загрузку или обновление существующей партии, проверьте её на подходящем сохранении. [Игровой чек-лист](TESTING.md)
 3. Если менялись картинки: `slice_art.py`, `make_art.py`, `make_leader3d.py` (если 3D-лидер включён), пересборка BLP (`tools\build.py`), затем `make_preview.py`.
-4. Обновите `VERSION` и `version` в `.modinfo`, допишите `CHANGELOG.md` и `CHANGELOG.ru.md`, закоммитьте.
+4. Сверьте `VERSION`, целочисленный `version` в `.modinfo`, оба ченджлога и двуязычные заметки. Создайте коммит с итоговыми изменениями выпуска.
 
 ## GitHub Releases
 
@@ -17,18 +17,25 @@
 .\.venv\Scripts\python.exe tools\package.py
 ```
 
-В `dist/release/` появятся `RemselysAlexanderII-v<версия>.zip` (внутри папка `RemselysAlexanderII`, её нужно распаковать в `Mods`) и `.sha256`. Подготовьте единый файл описания релиза: полный английский текст сверху, соответствующий русский текст ниже. Используйте этот файл для релиза; оба файла истории изменений обновляйте отдельно. Затем:
+В архиве находится папка `RemselysAlexanderII` для распаковки в `Mods`. Сверьте содержимое архива с итоговым манифестом и проверьте SHA-256. Подготовьте единый файл заметок с полным английским текстом и соответствующим русским переводом следом. Оба ченджлога обновляйте отдельно.
+
+Публикуйте выпуск после согласования, с проверенного коммита в ветке выпуска. Используйте HTTPS и авторизацию GitHub CLI. [Доступ к GitHub](../git-access.md)
 
 ```powershell
-git tag v<версия>
-git push origin v1.5.0 v<версия>   # ветка релиза + тег
-gh release create v<версия> dist/release/* --title "v<версия>" --notes-file <release-notes-file>
+$releaseVersion = (Get-Content VERSION -Raw).Trim()
+$releaseTag = "v$releaseVersion"
+$releaseRepository = 'Remsely/civ6-russia-alexander-ii'
+$releaseArchive = "dist/release/RemselysAlexanderII-$releaseTag.zip"
+$releaseNotes = '<путь-к-файлу-заметок>'
+git tag $releaseTag
+git -c 'credential.helper=' -c 'credential.helper=!"C:/Program Files/GitHub CLI/gh.exe" auth git-credential' push "https://github.com/$releaseRepository.git" "refs/tags/$releaseTag"
+& 'C:/Program Files/GitHub CLI/gh.exe' release create $releaseTag $releaseArchive "$releaseArchive.sha256" --repo $releaseRepository --verify-tag --title $releaseTag --notes-file $releaseNotes
 ```
 
-Репозиторий: `https://github.com/Remsely/civ6-russia-alexander-ii` (старый адрес `civ6-alexander-ii` редиректит). Пуш из Z Code — по HTTPS с gh credential helper.
+Для альфы добавьте флаг `--prerelease` к команде создания выпуска.
 
-В архив попадают только файлы из `<Files>` в `.modinfo`: `art/`, `tools/`, `reference/` и документы в него не входят.
+В архив входят манифест мода и все файлы из `<Files>`. Файлы для разработки и документация остаются в репозитории.
 
 ## Steam Workshop
 
-Текст страницы лежит в `workshop/description.bbcode`, превью — `workshop/preview.png` (512x512, генерируется `tools/make_preview.py`), настройки — `workshop/workshop.json` (`visibility` 2 = скрытый до проверки). Загрузка через ModBuddy или steamcmd с аккаунта, на котором есть Civilization VI; после первой публикации впишите `PublishFileID` в `workshop.json`. В мод входят BLP для Windows и macOS (`tools\build.py` собирает оба набора); на macOS мод в игре не проверялся.
+Текст, превью и настройки Workshop находятся в `workshop/description.bbcode`, `workshop/preview.png` и `workshop/workshop.json`. Превью 512 × 512 собирает `tools/make_preview.py`. У черновика скрытая видимость (`visibility` 2). Загрузите проверенную сборку через ModBuddy или steamcmd с аккаунта, на котором есть Civilization VI. После публикации запишите ID страницы в поле `publishedfileid` в `workshop.json`. В мод входят BLP для Windows и macOS. Игровая проверка пока проводилась на Windows.

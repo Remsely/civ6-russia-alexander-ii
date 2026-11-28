@@ -98,6 +98,12 @@
       </Properties>
       <File>Lua/RemselysAlexanderII_Railways.lua</File>
     </AddGameplayScripts>
+    <AddUserInterfaces id="REMSELY_RailwayYield_UI">
+      <Properties>
+        <Context>InGame</Context>
+      </Properties>
+      <File>UI/RemselysAlexanderII_RailwayYield.xml</File>
+    </AddUserInterfaces>
     <AddUserInterfaces id="REMSELY_Voice_UI">
       <Properties>
         <Context>InGame</Context>
@@ -135,6 +141,8 @@
     <File>Data/FullVoice.sql</File>
     <File>Data/Icons.sql</File>
     <File>Lua/RemselysAlexanderII_Railways.lua</File>
+    <File>UI/RemselysAlexanderII_RailwayYield.lua</File>
+    <File>UI/RemselysAlexanderII_RailwayYield.xml</File>
     <File>Text/en_US.xml</File>
     <File>Text/ru_RU.xml</File>
     <File>Text/FullVoice_en_US.xml</File>

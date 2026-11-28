@@ -1,4 +1,4 @@
-"""Build a current listening catalog from game text and selected/candidate manifests."""
+"""Build the listening catalog and retain feedback from earlier dubbing rounds."""
 import json
 from leader_voice import LINES
 from pathlib import Path
@@ -49,7 +49,27 @@ round5_path=ROOT/'art/voice/candidates/review-round5/manifest.json'
 round5={row['key']:row for row in json.loads(round5_path.read_text(encoding='utf-8'))} if round5_path.exists() else {}
 trial={r['key']:r for r in json.loads((ROOT/'art/voice/game-trial-manifest.json').read_text(encoding='utf-8'))}
 feedback=json.loads((ROOT/'art/voice/candidates/review-feedback.json').read_text(encoding='utf-8'))
-page=['# Текущий список записей для прослушивания','', '31 дипломатическая реплика. Номера сохраняют порядок игровых XML. Новые дубли по последнему отзыву помечены отдельно: это пробы для оценки, а не подтверждение исправления.', '', 'Первая встреча: выбранные 32 шага. Ответ о дружбе №1: временный выбор, требует доработки. Прежние №7, 9, 19 и 30 сняты с окончательного одобрения по последнему отзыву; установленные WAV сохранены до выбора замен.', '']
+
+
+def catalog_path(path):
+    return '../' + path.relative_to(ROOT).as_posix()
+
+
+page = [
+    '# Каталог основных записей и история прослушивания',
+    '',
+    '31 основная дипломатическая реплика и русское вступление. Номера соответствуют порядку ключей в игровых XML.',
+    'Варианты и замечания из раундов прослушивания сохранены для сравнения. Некоторые пробы доступны только в локальном архиве.',
+    '',
+    'Статус воспроизведения и известные ограничения собраны в [аудите покрытия](voice-coverage.ru.md).',
+    'Состав сборки задан в манифестах [основных реплик](../art/voice/game-trial-manifest.json),'
+    ' [расширения](../art/voice/full-game-manifest.json) и вступлений'
+    ' [RU](../art/voice/loading-trial-manifest.json) и [EN](../art/voice/loading-en-trial-manifest.json).',
+    '',
+    'При прослушивании для первой встречи выбрали 32 шага. Для реплики №1 выбрали временный дубль.'
+    ' Замечания к №7, 9, 19 и 30 относятся к раундам оценки подачи.',
+    '',
+]
 scene_keys={('DEFEAT_FROM_AI' if k=='DEFEAT' else 'KUDO_EXIT' if k=='KUDOS' else 'WARNING_EXIT' if k=='WARNING' else k): filename for k,(filename,_) in LINES.items()}
 count=0
 for row in ET.parse(ROOT/'mod/Text/ru_RU.xml').getroot().iter('Replace'):
@@ -59,9 +79,9 @@ for row in ET.parse(ROOT/'mod/Text/ru_RU.xml').getroot().iter('Replace'):
  if key not in LABELS:raise ValueError(key)
  count+=1;text=row.findtext('Text').replace(' (Осуждает вас)','')
  if key in scene_keys:
-  path=ROOT/'art/voice/selected'/scene_keys[key];state='подключен к кинематографической сцене; прежние замечания к качеству сохраняются'
+  path=ROOT/'art/voice/selected'/scene_keys[key];state='запись для кинематографической сцены'
  elif key in trial:
-  item=trial[key];path=ROOT/item['file'];state='подключен к пробной сборке; воспроизведение в игре не проверено'
+  item=trial[key];path=ROOT/item['file'];state='запись из игрового манифеста'
  elif key=='DENOUNCE_FROM_AI' and key in selected:
   item=selected[key];path=ROOT/'art/voice/selected'/item['file'];state='выбран пользователем; в игру не подключен'
  elif key in round5:
@@ -81,16 +101,17 @@ for row in ET.parse(ROOT/'mod/Text/ru_RU.xml').getroot().iter('Replace'):
   state+='; есть замечания, требуется переделка'
  assert path.is_file(),path
  note=feedback.get(key,{}).get('latest_feedback','')
- page += [f'## {count}. {LABELS[key]}', '',f'`{key}` — {state}.', '',text,'',f'![Прослушать]({path.as_posix()})','']
- if note:page += ['Последнее замечание: '+note+'.','']
+ page += [f'## {count}. {LABELS[key]}', '',f'`{key}` — {state}.', '',text,'',f'![Прослушать]({catalog_path(path)})','']
+ if note:page += ['Замечание из прослушивания. '+note+'.','']
 assert count==31
 from loading_voice import loading_recording
 loading=loading_recording()
 page += ['## 32. Русское вступление', '', loading['text'], '',
- f"![128 шагов, темп 88%]({(ROOT/loading['file']).as_posix()})", '',
- f"Сокращенная проба: {loading['seconds']:.2f} с, без фильтра, atempo 0.88. Распознаванием проверен текст; качество подачи, естественность концовки и последовательность в игре ожидают проверки. Штатная речь об эпохе сохранена перед обращением к лидеру. Прежний выбранный полный дубль сохранен в selected/.", '',
- 'Архив предыдущих дублей: [история]('+str((ROOT/'art/voice/candidates/diplomacy-v1/review.md').as_posix())+').', '']
-if loading.get('user_feedback'): page += ['Последний отзыв о текущем установленном дубле: '+loading['user_feedback'], '']
+ f"![128 шагов, темп 88%]({catalog_path(ROOT/loading['file'])})", '',
+ f"Выбранный дубль длится {loading['seconds']:.2f} с. Параметры обработки — без фильтра, atempo 0.88."
+ " В игре он звучит после штатной речи об эпохе. Проверенные сценарии перечислены в [аудите покрытия](voice-coverage.ru.md).", '',
+ 'Прежние дубли перечислены в [истории прослушивания](../art/voice/candidates/diplomacy-v1/review.md).', '']
+if loading.get('user_feedback'): page += ['Решение о выборе дубля. '+loading['user_feedback'], '']
 next_loading=feedback.get('LOADING_RU',{}).get('next_candidates')
 if next_loading:
  candidate_dir=ROOT/'art/voice/candidates'/next_loading
@@ -103,9 +124,9 @@ if next_loading:
    # Preview eligibility is not an installation approval or a passed transcript check.
    if not (take.get('asr_content_matches') or take.get('listening_ready')): continue
    page += [f"Новая проба №32, вариант {index}, seed {take['seed']}; ожидает прослушивания, не установлена.", '',
-    f"![{take['steps']} шагов, темп 88%, вариант {index}]({(candidate_dir/take['review_file']).as_posix()})", '',
+    f"![{take['steps']} шагов, темп 88%, вариант {index}]({catalog_path(candidate_dir/take['review_file'])})", '',
     f"Длительность: {take['seconds']:.2f} с. {take.get('review_note_ru', '')} {take.get('transcript_note_ru', 'Распознаванием проверены слова; тембр, подача и естественная концовка оцениваются на слух.')}", '']
    if not text_shown and take['text'] != loading['text']:
     page += ['Текст новых проб: '+take['text'], ''];text_shown=True
 (ROOT/'docs/voice-review.ru.md').write_text('\n'.join(page),encoding='utf-8')
-print('Current catalog updated: 31 diplomatic entries + loading; English excluded')
+print('Listening catalog updated: 31 core diplomatic entries and the Russian loading introduction')

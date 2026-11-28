@@ -6,7 +6,7 @@ The player performs the in-game checks. Building and installation can be scripte
 
 1. `.venv\Scripts\python.exe tools\install.py` (validate + copy to `Documents\My Games\Sid Meier's Civilization VI\Mods`).
 2. **Restart the game** and enable the mod in "Additional Content" → "Mods". Gathering Storm is required (railroads, Governors).
-3. Start a **new** game as Russia: colors and city lists are stored in the save; art-only changes can be checked in an existing game after restarting.
+3. Start a **new** game as Russia to check colors and the list of city names. Use an existing game to check railway migration or an art-only update after restarting.
 
 Speed-up: FireTuner — grant techs, change era, assign a Governor.
 
@@ -19,13 +19,15 @@ Speed-up: FireTuner — grant techs, change era, assign a Governor.
 
 ## Mechanics
 
-- [ ] Before the Industrial Era the ability gives nothing: Builders have normal charges; Farms and Pastures are vanilla, unit upgrades at full price.
+- [ ] Before the Industrial Era check that the trait gives no extra Builder charge, Governor title or growth. Farms, Pastures and unit upgrade costs follow the standard rules.
 - [ ] From the Industrial Era: Builders get +1 charge. The Farm adjacency bonus is gone in every era (removed on 3 November 2026).
-- [ ] **Governor title**: on entering the Industrial Era the title counter increases by 1 (vanilla grants titles only from built things — this is our new combination, check it right on the era boundary).
+- [ ] **Governor title**: check for one extra title from the leader ability when entering the Industrial Era. Account for any title granted by the civic completing that turn.
 - [ ] Zemstvos: a city with an assigned Governor grows 10% faster; cities without a Governor do not.
-- [ ] Railway Network: every city gets +1 Production per other city of your civilization and +1 Gold per foreign city (city-states and civs at war count) connected to it by a continuous railroad; a rail on the city center tile itself is not required — the center touching a railroad plot is enough; foreign rails count as transit, a line may pass through a city junction; the Capital is an ordinary city and bonuses like any other; two own cities linked by rails not through the Capital still bonus each other.
-- [ ] Population cap on both bonuses: a city with Population N gets at most +N Production and at most +N Gold from railroads each (e.g. Pop 10 with 15 connected own and 20 foreign cities gives +10 and +10, not +15/+20); population growth raises both caps immediately.
-- [ ] Railroads: bonuses appear right after a segment is built (route events); a captured city or a moved capital is picked up by the next turn. The Military Engineer unlocks railroads after Steam Power (1 Iron + 1 Coal per tile).
+- [ ] Test +1 Production per other connected city of your civilization and +1 Gold per connected foreign city, including city-states and wartime connections. Rail can run next to the city center, pass through a city or cross foreign territory. Two cities in a network away from the Capital still give each other the bonus.
+- [ ] Hover Production and Gold in the city panel. Confirm the “from the railway network” row, the amount and the center tile's ordinary yield. Compare the city total before and after removing a segment that disconnects a city. Try the standard UI and the UI mod setup separately.
+- [ ] Complete a second load from the migrated build. The player's first check on 29 November looked successful. Autosaves on turns 107 and 108 contained one instance of each city modifier and no active legacy plot flags. Check that the city total and tooltip remain correct after reopening a migrated save.
+- [ ] Check the caps independently. A city with Population 10, 15 connected own cities and 20 connected foreign cities gets +10 Production and +10 Gold. Test growth and confirm both caps update.
+- [ ] Check the bonus after a segment is built and after a capture. If it does not update immediately, confirm it recalculates at the start of the next turn. The Military Engineer builds railroads after Steam Power for 1 Iron + 1 Coal per tile.
 - [ ] The old Zemstvos are gone: no Culture or Loyalty in Governor cities.
 - [ ] AI Alexander plays without errors, the agenda fires (likes peaceful, dislikes recent aggressors).
 - [ ] With AI Alexander, verify +3 for a shared religion and −12 for conversion of his own city. Check the displayed reasons, the separate standard conversion modifier and behavior without a founded religion. Repeat a conversion and confirm that no custom accumulating penalty appears.

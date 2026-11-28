@@ -26,7 +26,7 @@ Game terms must be official, taken from the game's own localization files (see [
 
 ## 3. Leader Ability: The Great Reforms
 
-The whole ability unlocks in the **Industrial Era** — the reforms of the 1860s-70s. Before it the trait deliberately gives nothing — a conscious trade-off: compensating the early game with starting preferences was rejected; Russia historically fought its own way to the seas ([ideas bank](ideas.md)).
+The Builder and Governor bonuses begin in the **Industrial Era**, the age of the Great Reforms. The Railway Network becomes useful once cities are connected by rail. Russia keeps its standard starting preferences. See the [ideas bank](ideas.md) for the design history.
 
 ### 3.1. Emancipation of the Serfs
 
@@ -49,9 +49,11 @@ Rationale: schools and medicine are the best documented effects of the historica
 - Every city gets **+1 Gold for each foreign city** (city-states and civilizations at war count) **connected to it by railroad**.
 - **Each bonus is capped by the city's Population** (a 10-Pop city gets at most +10 of each — the user's rule of 3 November 2026; before that Gold was uncapped). The scale: 15 own cities all interconnected and linked to 10 foreign ones give a 14+ Pop city up to +14 Production and +10 Gold; the technical bound of the tier machinery (200) is beyond any real game.
 
-Connection rules: two cities are connected when an unbroken railroad path leads from center to center — over plots with `ROUTE_RAILROAD`, with city centers acting as junctions (a line may pass through a city and tie networks together through it). Whoever built the rails does not matter: transit over foreign rails counts. The Capital is an ordinary city of the network and receives bonuses like any other. No era gate: railroads need the Steam Power tech, Iron, Coal and Military Engineers and cannot physically exist before the Industrial Era.
+Two cities are connected by an unbroken path of railroad plots. The path can reach a city on a plot adjacent to its center, and city centers can act as junctions between lines. Transit over foreign rails counts, and the Capital works like any other city. Military Engineers can build railroads after researching Steam Power, an Industrial Era technology. Each railroad segment costs 1 Iron and 1 Coal.
 
-Implementation: `mod/Lua/RemselysAlexanderII_Railways.lua` maintains binary plot properties `REMSELY_RAIL_OWN_BIT_*` and `REMSELY_RAIL_FOREIGN_BIT_*` on own city centers for the population-capped connected-city counts. Eight weighted modifiers per yield represent exact values up to the technical limit of 200. The script caches rail and city locations, rebuilds the graph when the network changes and writes properties only when values change. Legacy numeric properties are cleared at load; migration of saved in-game modifiers requires in-game verification. The map is not scanned while no Alexander is alive; with a living Alexander, some route add/remove events still trigger a full map pass because their coordinates and ordering are unconfirmed. Their cost and event order need in-game verification. Railroads require Gathering Storm.
+The gameplay script `mod/Lua/RemselysAlexanderII_Railways.lua` stores the population-capped counts as binary properties on the city center. The engine reads them and adds Production and Gold directly to the city through `MODIFIER_PLAYER_CITIES_ADJUST_CITY_YIELD_CHANGE`. Eight weights per yield cover counts up to the technical limit of 200. When the standard Production or Gold tooltip supplies the flat-modifier subtotal, the city panel shows its railway share separately as “from the railway network”. The script caches rail and city locations and writes properties only when counts change. On the first load of an older save, it clears the plot-yield properties and attaches the city modifiers. The old definitions remain available to deserialize the save. Some route add/remove events still require a full map pass while Alexander is alive.
+
+On 29 November 2026, the player reported that the change appeared to work in an existing game. Autosaves on turns 107 and 108 recorded one instance of each of the 16 city modifiers and no active legacy plot flags. Gold, network changes and a second save and reload are tracked in the [in-game checklist](TESTING.md).
 
 ### 3.4. Ability texts
 

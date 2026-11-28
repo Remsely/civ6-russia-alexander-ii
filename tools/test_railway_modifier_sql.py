@@ -1,4 +1,4 @@
-"""Check that binary railway bonuses retain the old numerical behavior."""
+"""Verify the city railway modifiers and the preserved save-compatibility definitions."""
 from pathlib import Path
 import sqlite3
 import zlib
@@ -13,26 +13,49 @@ def test_binary_modifiers_on_game_database():
     db.execute('PRAGMA foreign_keys = ON')
     db.executescript((root / 'mod/Data/GameDefines.sql').read_text(encoding='utf-8'))
     assert not db.execute('PRAGMA foreign_key_check').fetchall()
-    trait = 'TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS'
+    assert db.execute('''
+        SELECT CollectionType, EffectType FROM DynamicModifiers
+        WHERE ModifierType='MODIFIER_PLAYER_CITIES_ADJUST_CITY_YIELD_CHANGE'
+    ''').fetchone() == ('COLLECTION_PLAYER_CITIES', 'EFFECT_ADJUST_CITY_YIELD_CHANGE')
+
     for category, yield_type in [('OWN', 'YIELD_PRODUCTION'), ('FOREIGN', 'YIELD_GOLD')]:
-        rows = db.execute('''SELECT m.ModifierId, m.SubjectRequirementSetId,
-            (SELECT Value FROM ModifierArguments a WHERE a.ModifierId=m.ModifierId AND a.Name='YieldType'),
-            (SELECT Value FROM ModifierArguments a WHERE a.ModifierId=m.ModifierId AND a.Name='Amount')
-            FROM TraitModifiers t JOIN Modifiers m ON m.ModifierId=t.ModifierId
-            WHERE t.TraitType=? AND m.ModifierId LIKE ?''', (trait, f'REMSELY_REFORMS_RAIL_{category}_BIT_%')).fetchall()
+        prefix = f'REMSELY_REFORMS_RAIL_CITY_{category}_BIT_'
+        rows = db.execute('''
+            SELECT ModifierId, SubjectRequirementSetId, ModifierType, OwnerStackLimit
+            FROM Modifiers WHERE ModifierId GLOB ?
+        ''', (f'{prefix}*',)).fetchall()
         assert len(rows) == 8
         weights = []
-        for _, reqset, kind, amount in rows:
-            weight = int(amount)
+        for modifier_id, reqset, modifier_type, owner_limit in rows:
+            assert modifier_type == 'MODIFIER_PLAYER_CITIES_ADJUST_CITY_YIELD_CHANGE'
+            assert owner_limit == 1
+            modifier_args = dict(db.execute('SELECT Name, Value FROM ModifierArguments WHERE ModifierId=?', (modifier_id,)))
+            assert modifier_args['YieldType'] == yield_type
+            weight = int(modifier_args['Amount'])
+            assert modifier_id == f'{prefix}{weight}'
             weights.append(weight)
-            assert kind == yield_type
-            req = db.execute('SELECT RequirementId FROM RequirementSetRequirements WHERE RequirementSetId=?', (reqset,)).fetchone()[0]
+
+            [(req, reqtype)] = db.execute('''
+                SELECT RequirementId, RequirementType FROM RequirementSetRequirements JOIN Requirements USING (RequirementId)
+                WHERE RequirementSetId=?
+            ''', (reqset,)).fetchall()
+            assert reqtype == 'REQUIREMENT_PLOT_PROPERTY_MATCHES'
             args = dict(db.execute('SELECT Name, Value FROM RequirementArguments WHERE RequirementId=?', (req,)))
-            assert args['PropertyName'] == f'REMSELY_RAIL_{category}_BIT_{weight}'
-            assert args['PropertyMinimum'] == '1'
+            assert args == {'PropertyName': f'REMSELY_RAIL_CITY_{category}_BIT_{weight}', 'PropertyMinimum': '1'}
+
         assert sorted(weights) == [1, 2, 4, 8, 16, 32, 64, 128]
         for count in range(201):
             assert sum(w for w in weights if count & w) == count
-    legacy = "(ModifierId GLOB 'REMSELY_REFORMS_RAIL_OWN_[0-9]*' OR ModifierId GLOB 'REMSELY_REFORMS_RAIL_GOLD_[0-9]*')"
-    assert db.execute('SELECT count(*) FROM Modifiers WHERE ' + legacy).fetchone()[0] == 400
-    assert db.execute('SELECT count(*) FROM TraitModifiers WHERE TraitType=? AND ' + legacy, (trait,)).fetchone()[0] == 0
+
+    legacy_groups = [
+        ('REMSELY_REFORMS_RAIL_OWN_[0-9]*', 200),
+        ('REMSELY_REFORMS_RAIL_GOLD_[0-9]*', 200),
+        ('REMSELY_REFORMS_RAIL_OWN_BIT_*', 8),
+        ('REMSELY_REFORMS_RAIL_FOREIGN_BIT_*', 8),
+    ]
+    for pattern, count in legacy_groups:
+        assert db.execute('''
+            SELECT ModifierType, count(*) FROM Modifiers WHERE ModifierId GLOB ? GROUP BY ModifierType
+        ''', (pattern,)).fetchall() == [('MODIFIER_PLAYER_ADJUST_PLOT_YIELD', count)]
+    # Lua alone registers the new modifiers, and old saves must not trigger a trait reattach.
+    assert db.execute("SELECT ModifierId FROM TraitModifiers WHERE ModifierId GLOB 'REMSELY_REFORMS_RAIL_*'").fetchall() == []

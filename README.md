@@ -8,16 +8,17 @@ A Civilization VI mod: **Alexander II, the Emperor-Liberator**, as an alternate 
 
 ## What's in the mod
 
-**Leader ability: The Great Reforms** (from the Industrial Era)
-- *Emancipation of the Serfs:* Builders have +1 charge.
-- *Zemstvos:* on entering the Industrial Era the empire gains 1 Governor title; cities with an assigned Governor get +10% growth.
-- *Railway Network:* every city gets +1 Gold for each foreign city and +1 Production for each of your other cities connected to it by railroad; neither bonus can exceed the city's Population.
+**The Great Reforms**
+
+- *Emancipation of the Serfs.* Builders gain +1 charge from the Industrial Era.
+- *Zemstvos.* The empire gains one Governor title on entering the Industrial Era. From that era, cities with an assigned Governor get +10% growth.
+- *Railway Network.* Every city gets +1 Gold for each rail-connected foreign city, including city-states, and +1 Production for each other rail-connected city you own. Each bonus is capped separately by the city's population. Hover over Production or Gold in the city panel to see the railway contribution.
 
 **AI agenda: The Liberator.** Alexander likes civilizations that have kept the peace and dislikes recent declarations of war. The agenda gives +3 for a shared religion and −12 when the game's standard condition for conversion of his own cities applies. The AI prefers Eastern Orthodoxy when founding a religion and favors Holy War when the casus belli is available.
 
 **A 3D leader on the diplomacy screen** — Alexander stands in his own hall in the portrait's pose and breathes, blinks and shifts his weight in his idle loop.
 
-**Also:** a researched 45-name city list led by Saint Petersburg (Moscow, Odessa, Kharkov, Sevastopol, Vladivostok, Tashkent, Baku, Riga…), black-and-gold border colors, a loading screen background, a diplomacy background, leader-specific diplomacy and a Civilopedia page, in English and Russian.
+**Also included.** Saint Petersburg is the capital and Alexander's city list includes 14 new names, such as Odessa, Kharkov, Sevastopol, Vladivostok, Tashkent, Baku and Riga. The mod adds black-and-gold border colors, loading and diplomacy backgrounds, diplomatic text specific to Alexander and a Civilopedia page. Text is available in English and Russian.
 
 **Voice (Windows).** Alexander speaks Russian with English or Russian subtitles. The build includes recordings for 31 core diplomacy texts and trial routes for 137 additional recordings covering statements, agenda reasons and the trade interface. The loading narrator follows the native era introduction and plays in Russian or English according to the game audio language. See the [in-game checklist](docs/en/TESTING.md) for remaining checks on individual lines, scene exits, trade, loading and saves.
 

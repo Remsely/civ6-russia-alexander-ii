@@ -4,26 +4,26 @@
 
 The release order reflects the agreed direction. Dates are unset; mechanics that still need design or testing are identified below.
 
-## v1.5.0 — 3D leader
+## v1.5.0-alpha — 3D leader
 
-**Status:** the leader and later idle animation are implemented; the user confirmed the corrected animation works in game.
+The prerelease was published on GitHub on 31 October 2026. The player confirmed the corrected idle animation in game. [v1.5.0-alpha](https://github.com/Remsely/civ6-russia-alexander-ii/releases/tag/v1.5.0-alpha)
 
 - [x] Leader model and diplomacy idle animation.
 - [x] Eye and attachment fixes.
-- [ ] Complete in-game checks of the other changes, text review and release preparation.
-- [ ] Finish migrating and updating documentation.
+- [x] Prepare and publish the GitHub prerelease.
 
 ## v2.0.0 — reforms and voice
 
 **Status:** the Windows test build includes the reforms, railways, religious agenda and expanded voice coverage. Final in-game checks are pending. The alpha has not been published.
 
 - [x] Rework the ability: from the Industrial Era, +1 Builder charge, a one-time Governor title and +10% growth for cities with an assigned Governor; remove Pasture Production, the unit upgrade discount and (3 Nov 2026) the Farm adjacency bonus entirely.
-- [x] Implement the railway network: each city gets +1 Production per rail-connected own city and +1 Gold per rail-connected foreign city, each bonus capped by the receiving city's Population (both bonuses capped since 3 Nov 2026). A Capital connection is not required; city-states and civilizations at war count. Gathering Storm is required.
-- [ ] Complete in-game checks of the ability, railways, save/load and compatibility ([TESTING](docs/en/TESTING.md)).
+- [x] Implement the railway network. Each city gets +1 Production per other rail-connected own city and +1 Gold per rail-connected foreign city. Each bonus is capped separately by the receiving city's population. City-states and civilizations at war count. Gathering Storm is required.
+- [x] Move railway bonuses to city yields and show the railway contribution in the city panel. The player reported that the revised display works in an initial check on their existing Windows save.
+- [ ] Complete in-game checks of the ability, including foreign-city railway gold, network changes, repeat save/load and compatibility. [Testing checklist](docs/en/TESTING.md)
 - [x] Integrate the Liberator's religious agenda using the game's existing conditions: +3 for shared faith, −12 for conversion of his own cities, a preference for founding Eastern Orthodoxy and an AI preference for Holy War.
 - [ ] Verify the religious agenda in game, including the displayed modifiers and the interaction with the standard conversion penalty. Cumulative penalties and reactions to conversion of foreign cities are outside this alpha's scope. See the [engine research](docs/religious-agenda-deep-analysis.ru.md).
 - [x] Select a Russian voice and integrate six core diplomacy recordings on Windows; the user confirmed the earlier build on November 1, 2026 after loop, duration and speech-stop fixes.
-- [x] Prepare recordings for all 31 diplomacy texts, including the other 24 lines and the second defeat variant; integrate trial routing, separate audio selection for the two DEFEAT texts, and full Russian loading narration.
+- [x] Prepare recordings for all 31 core diplomacy texts, including the other 24 lines and the second defeat variant. Integrate trial routing, separate audio selection for the two defeat texts and full Russian loading narration.
 - [ ] Test the loading narration and volume, extended dialogue and both defeat variants in game; refine takes with outstanding feedback. Trial routes for 137 additional recordings cover statements, agenda reasons and trade UI; their reachability and playback are not yet confirmed. [Voice audit (Russian)](docs/voice-coverage.ru.md).
 - [x] Integrate the Russian and English loading narrators. The player confirmed playback in the installed build; Alexander's diplomacy lines stay in Russian with RU/EN subtitles.
 - [ ] Verify narration for both audio languages across eras, restarts and saved games. Check the latest diplomacy exit-button fix, plus trade subtitles and voice during quantity edits, with and without UI mods.

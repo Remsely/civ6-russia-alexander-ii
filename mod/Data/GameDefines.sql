@@ -3312,12 +3312,7 @@ INSERT INTO ModifierArguments (ModifierId, Name, Value) VALUES
 		('REMSELY_REFORMS_RAIL_GOLD_200', 'Amount',    '1');
 
 --------------------------------------------------------------------------------------------------------------------------
--- 3.3 Railway Network: connected own cities yield Production, foreign cities Gold.
--- Lua calculates each count capped by population and 200 and writes binary plot properties.
--- Eight independent weights per yield represent the exact count with 16 modifiers, not 400.
--- REQUIREMENT_PLOT_PROPERTY_MATCHES follows PLOT_MUTANT_SPREAD_FALLOUT in CivRoyaleScenario.
--- MODIFIER_PLAYER_ADJUST_PLOT_YIELD follows TRAIT_INCREASED_TUNDRA_FAITH (vanilla Civilizations.xml).
--- Existing saves with old tier modifier instances must be checked in game after migration.
+-- Legacy binary plot yield definitions retained for saved-game deserialization, without trait attachments.
 --------------------------------------------------------------------------------------------------------------------------
 INSERT INTO Requirements (RequirementId, RequirementType) VALUES
 		('REMSELY_REQUIRES_RAIL_OWN_BIT_1', 'REQUIREMENT_PLOT_PROPERTY_MATCHES'),
@@ -3453,23 +3448,47 @@ INSERT INTO ModifierArguments (ModifierId, Name, Value) VALUES
 		('REMSELY_REFORMS_RAIL_FOREIGN_BIT_64', 'Amount', '64'),
 		('REMSELY_REFORMS_RAIL_FOREIGN_BIT_128', 'YieldType', 'YIELD_GOLD'),
 		('REMSELY_REFORMS_RAIL_FOREIGN_BIT_128', 'Amount', '128');
-INSERT INTO TraitModifiers (TraitType, ModifierId) VALUES
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_OWN_BIT_1'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_OWN_BIT_2'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_OWN_BIT_4'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_OWN_BIT_8'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_OWN_BIT_16'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_OWN_BIT_32'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_OWN_BIT_64'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_OWN_BIT_128'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_FOREIGN_BIT_1'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_FOREIGN_BIT_2'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_FOREIGN_BIT_4'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_FOREIGN_BIT_8'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_FOREIGN_BIT_16'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_FOREIGN_BIT_32'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_FOREIGN_BIT_64'),
-		('TRAIT_LEADER_REMSELY_ALEXANDER_II_REFORMS', 'REMSELY_REFORMS_RAIL_FOREIGN_BIT_128');
+
+-- 3.3 Railway Network: the same weights now affect the city yield directly.
+-- Private IDs keep restored plot modifiers separate. Lua clears their old properties
+-- and attaches the new player-city effects once per Alexander (as in Black Death).
+-- A City GameEffects subject exposes its center plot to plot property requirements.
+INSERT INTO Requirements (RequirementId, RequirementType)
+SELECT REPLACE(RequirementId, '_RAIL_', '_RAIL_CITY_'), RequirementType
+FROM Requirements
+WHERE RequirementId GLOB 'REMSELY_REQUIRES_RAIL_OWN_BIT_*'
+   OR RequirementId GLOB 'REMSELY_REQUIRES_RAIL_FOREIGN_BIT_*';
+
+INSERT INTO RequirementArguments (RequirementId, Name, Value)
+SELECT REPLACE(RequirementId, '_RAIL_', '_RAIL_CITY_'), Name, REPLACE(Value, '_RAIL_', '_RAIL_CITY_')
+FROM RequirementArguments
+WHERE RequirementId GLOB 'REMSELY_REQUIRES_RAIL_OWN_BIT_*'
+   OR RequirementId GLOB 'REMSELY_REQUIRES_RAIL_FOREIGN_BIT_*';
+
+INSERT INTO RequirementSets (RequirementSetId, RequirementSetType)
+SELECT REPLACE(RequirementSetId, '_RAIL_', '_RAIL_CITY_'), RequirementSetType
+FROM RequirementSets
+WHERE RequirementSetId GLOB 'REMSELY_PLOT_RAIL_OWN_BIT_*'
+   OR RequirementSetId GLOB 'REMSELY_PLOT_RAIL_FOREIGN_BIT_*';
+
+INSERT INTO RequirementSetRequirements (RequirementSetId, RequirementId)
+SELECT REPLACE(RequirementSetId, '_RAIL_', '_RAIL_CITY_'), REPLACE(RequirementId, '_RAIL_', '_RAIL_CITY_')
+FROM RequirementSetRequirements
+WHERE RequirementSetId GLOB 'REMSELY_PLOT_RAIL_OWN_BIT_*'
+   OR RequirementSetId GLOB 'REMSELY_PLOT_RAIL_FOREIGN_BIT_*';
+
+INSERT INTO Modifiers (ModifierId, ModifierType, SubjectRequirementSetId, OwnerStackLimit)
+SELECT REPLACE(ModifierId, '_RAIL_', '_RAIL_CITY_'), 'MODIFIER_PLAYER_CITIES_ADJUST_CITY_YIELD_CHANGE',
+       REPLACE(SubjectRequirementSetId, '_RAIL_', '_RAIL_CITY_'), 1
+FROM Modifiers
+WHERE ModifierId GLOB 'REMSELY_REFORMS_RAIL_OWN_BIT_*'
+   OR ModifierId GLOB 'REMSELY_REFORMS_RAIL_FOREIGN_BIT_*';
+
+INSERT INTO ModifierArguments (ModifierId, Name, Value)
+SELECT REPLACE(ModifierId, '_RAIL_', '_RAIL_CITY_'), Name, Value
+FROM ModifierArguments
+WHERE ModifierId GLOB 'REMSELY_REFORMS_RAIL_OWN_BIT_*'
+   OR ModifierId GLOB 'REMSELY_REFORMS_RAIL_FOREIGN_BIT_*';
 
 --==========================================================================================================================
 -- AGENDA: The Liberator (docs/remselys-alexander-ii.md, 4)

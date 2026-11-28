@@ -7,19 +7,17 @@
 -- together. Whoever built the rails does not matter - transit counts. The Capital is an ordinary city here: it
 -- receives bonuses like any other.
 --
--- XML cannot see routes or count connected cities, so this script keeps two plot properties up to date on the centers
--- of own cities and the XML modifiers (Data/GameDefines.sql) read them:
---   REMSELY_RAIL_OWN_BIT_<1..128> and REMSELY_RAIL_FOREIGN_BIT_<1..128>
--- encode the respective capped counts as binary flags. Cached rail/city topology
+-- The city modifiers read the binary flags on each city center:
+--   REMSELY_RAIL_CITY_OWN_BIT_<1..128> and REMSELY_RAIL_CITY_FOREIGN_BIT_<1..128>
+-- They encode the respective capped counts. Cached rail/city topology
 -- avoids rebuilding the graph when event replays do not change it.
 --==========================================================================================================================
 local DEBUG = false -- set true to write every recalculation to Lua.log
-local PROPERTY_OWN = "REMSELY_RAIL_OWN_N"
-local PROPERTY_FOREIGN = "REMSELY_RAIL_FOREIGN_N"
-local PROPERTY_CONNECTED_LEGACY = "REMSELY_RAIL_CONNECTED" -- written by the pre-rework script; wiped on load
+local LEGACY_MIGRATED = "REMSELY_RAIL_PLOT_YIELDS_CLEARED"
 local BIT_WEIGHTS = {1, 2, 4, 8, 16, 32, 64, 128}
-local OWN_PREFIX = "REMSELY_RAIL_OWN_BIT_"
-local FOREIGN_PREFIX = "REMSELY_RAIL_FOREIGN_BIT_"
+local OWN_PREFIX = "REMSELY_RAIL_CITY_OWN_BIT_"
+local FOREIGN_PREFIX = "REMSELY_RAIL_CITY_FOREIGN_BIT_"
+local CITY_MODIFIER_PREFIX = "REMSELY_REFORMS_RAIL_CITY_"
 local MAX_TIER = 200 -- technical bound of the tier machinery, NOT a design cap; 200 rail-connected cities is beyond any conceivable game
 
 local RAILROAD = GameInfo.Routes["ROUTE_RAILROAD"]
@@ -28,6 +26,7 @@ local RAIL_INDEX = RAILROAD.Index
 
 -- registry[playerID] = { [plotIndex] = true }: plots this player's properties currently sit on.
 local registry = {}
+local modifierPlayers = {}
 local knownRails = nil
 local knownCities = nil
 local migrationPending = true
@@ -49,7 +48,7 @@ local function HasLivingAlexander()
 			return true
 		end
 	end
-	knownRails, knownCities = nil, nil
+	knownRails, knownCities, modifierPlayers = nil, nil, {}
 	return false
 end
 
@@ -97,14 +96,46 @@ local function SetBits(plot, prefix, value)
 	end
 end
 
+local function AttachCityModifiers(playerID, player)
+	if modifierPlayers[playerID] then return true end
+	-- Like Black Death, attach player-city yield modifiers in gameplay. This
+	-- also initializes an existing save whose trait instances are already saved.
+	-- Query the engine once per player; saves can already contain the instances.
+	local instances = GameEffects.GetModifiers()
+	if type(instances) ~= "table" then return false end
+	local present = {}
+	for _, instance in ipairs(instances) do
+		local definition = GameEffects.GetModifierDefinition(instance)
+		local id = definition and definition.Id
+		if id and id:sub(1, #CITY_MODIFIER_PREFIX) == CITY_MODIFIER_PREFIX then
+			local owner = GameEffects.GetModifierOwner(instance)
+			if owner ~= nil and GameEffects.GetObjectsPlayerId(owner) == playerID then
+				present[id] = true
+			end
+		end
+	end
+	for _, bit in ipairs(BIT_WEIGHTS) do
+		for _, direction in ipairs({"OWN", "FOREIGN"}) do
+			local id = CITY_MODIFIER_PREFIX .. direction .. "_BIT_" .. bit
+			if not present[id] then
+				local instance = player:AttachModifierByID(id)
+				if type(instance) ~= "number" or instance < 0 then return false end
+			end
+		end
+	end
+	modifierPlayers[playerID] = true
+	return true
+end
+
 local function RecomputePlayer(playerID, player)
+	if not AttachCityModifiers(playerID, player) then return end
 	local previous = registry[playerID] or {}
 	local current = {}
 
 	-- Population of own cities: each bonus counts at most as many connected cities as the city's Population
 	local popByPlot = {}
 	for _, city in player:GetCities():Members() do
-		local cityPlot = Map.GetPlot(city:GetLocation())
+		local cityPlot = Map.GetPlot(city:GetX(), city:GetY())
 		if cityPlot ~= nil then popByPlot[cityPlot:GetIndex()] = city:GetPopulation() end
 	end
 
@@ -321,24 +352,30 @@ if Events.TurnBegin then Events.TurnBegin.Add(OnTurnBegin) end
 -- Run migration once when a living Alexander is present, including after a
 -- revival. Games without him need neither an initial map pass nor event scans.
 InitializeMapState = function()
-	for index = 0, Map.GetPlotCount() - 1, 1 do
-		local plot = Map.GetPlotByIndex(index)
-		if plot ~= nil then
-			if (plot:GetProperty(PROPERTY_OWN) or 0) ~= 0 then plot:SetProperty(PROPERTY_OWN, 0) end
-			if (plot:GetProperty(PROPERTY_FOREIGN) or 0) ~= 0 then plot:SetProperty(PROPERTY_FOREIGN, 0) end
-			if (plot:GetProperty(PROPERTY_CONNECTED_LEGACY) or 0) ~= 0 then plot:SetProperty(PROPERTY_CONNECTED_LEGACY, 0) end
-			-- Clear stale saved bits on non-Alexander city plots and rebuild below.
-			-- Keep valid saved bits in place to avoid a burst of modifier updates.
-			if plot:IsCity() then
-				local owner = plot:GetOwner()
-				local config = owner and PlayerConfigurations[owner]
-				if not config or config:GetLeaderTypeName() ~= 'LEADER_REMSELY_ALEXANDER_II' then
-					SetBits(plot, OWN_PREFIX, 0); SetBits(plot, FOREIGN_PREFIX, 0)
-				end
+	-- Old saves can restore instantiated plot modifiers. Disable their
+	-- requirements once, including on plots that are no longer cities.
+	if not Game:GetProperty(LEGACY_MIGRATED) then
+		for index = 0, Map.GetPlotCount() - 1 do
+			local plot = Map.GetPlotByIndex(index)
+			if plot ~= nil then
+				SetIfChanged(plot, "REMSELY_RAIL_OWN_N", 0)
+				SetIfChanged(plot, "REMSELY_RAIL_FOREIGN_N", 0)
+				SetIfChanged(plot, "REMSELY_RAIL_CONNECTED", 0)
+				SetBits(plot, "REMSELY_RAIL_OWN_BIT_", 0)
+				SetBits(plot, "REMSELY_RAIL_FOREIGN_BIT_", 0)
 			end
 		end
+		Game:SetProperty(LEGACY_MIGRATED, true)
 	end
 	knownRails, knownCities = ReadTopology()
+	for index, owner in pairs(knownCities) do
+		local config = PlayerConfigurations[owner]
+		if config == nil or config:GetLeaderTypeName() ~= "LEADER_REMSELY_ALEXANDER_II" then
+			local plot = Map.GetPlotByIndex(index)
+			SetBits(plot, OWN_PREFIX, 0)
+			SetBits(plot, FOREIGN_PREFIX, 0)
+		end
+	end
 	RecomputeAll()
 end
 HasLivingAlexander()
