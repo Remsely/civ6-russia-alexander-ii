@@ -211,7 +211,3 @@ if __name__ == '__main__':
     parser.add_argument('--views',required=True); parser.add_argument('--output',required=True)
     options=parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     comparison(options.views,options.output)
-
-
-
-

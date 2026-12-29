@@ -244,4 +244,3 @@ def apply(scene):
     lateral_finish(scene,material)
     eyes_and_hair()
     material[VERSION] = 1
-

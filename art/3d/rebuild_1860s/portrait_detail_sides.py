@@ -26,6 +26,3 @@ def apply(work):
         delta[:, 0] = .0014 * gate
         write_offset(obj, retain_shaft_spacing(points, delta, starts, owners))
     body[MARK] = True
-
-
-

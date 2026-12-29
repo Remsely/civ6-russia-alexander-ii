@@ -130,4 +130,3 @@ def apply(work):
         work.frame_set(frame)
         window.scene = original
         bpy.context.view_layer.update()
-
