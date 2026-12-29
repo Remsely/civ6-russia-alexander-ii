@@ -165,13 +165,19 @@ def plan(retired=False):
     if links.exists():
         if linked(links.lstat()):
             raise RuntimeError(f"Linked dependency manifest: {links}")
-        exclusions = {Path(name) for name in json.loads(links.read_bytes())}
+        names = json.loads(links.read_bytes())
+        if not isinstance(names, list) or not all(isinstance(n, str) and n for n in names):
+            raise ValueError(f"Invalid dependency list: {links}")
+        exclusions = {Path(name) for name in names}
     sizes = Counter()
     pending = {}
     protected = set()
     documents = []
+    depth = len(BUILD.parts)
     for path, info in files(BUILD):
-        rel = path.relative_to(BUILD)
+        # files() walks direct descendants only. Avoid traversing every ancestor
+        # of every render with Path.relative_to on the full Windows path.
+        rel = Path(*path.parts[depth:])
         sizes[rel.parts[0] if len(rel.parts) > 1 else "(root)"] += info.st_size
         if path.name == ".keep":
             protected.add(rel.parent)
@@ -185,12 +191,16 @@ def plan(retired=False):
         if run and (last_change >= now - WEEK or path.name == ".keep"):
             protected.add(run)
         if run and path.suffix.lower() in SCRATCH_EXTENSIONS:
-            pending[path] = "scratch"
+            if run not in protected:
+                pending[path] = "scratch"
         elif retired and last_change < min(now - WEEK, RETIRED_BEFORE):
             reason = retired_reason(rel)
             if reason:
                 pending[path] = reason
 
+    pending = {path: reason for path, reason in pending.items()
+               if path.relative_to(BUILD) not in exclusions
+               and protected.isdisjoint(path.relative_to(BUILD).parents)}
     if not pending:
         return sizes, []
     for folder in (ROOT / "docs", ROOT / "art/3d"):
@@ -201,8 +211,6 @@ def plan(retired=False):
     candidates = []
     for path in sorted(ignored(pending)):
         rel = path.relative_to(BUILD)
-        if rel in exclusions or any(parent in protected for parent in rel.parents):
-            continue
         parts = path.relative_to(ROOT).parts
         if any("/".join(parts[i:]).lower() in notes for i in range(len(parts) - 1)):
             continue
@@ -233,6 +241,75 @@ def apply(entries, expected):
             path.unlink()
             print(json.dumps({"path": rel, "reason": reason, "bytes": signature[0]}), file=report, flush=True)
     print(f"Deletion log: {log}")
+
+
+def audit(retired=False, duplicates=False, *, brief=False):
+    """Report candidates separately from duplicate content, which can include backups."""
+    import shutil
+    sizes, entries = plan(retired)
+    amount = sum(row[2] for row in entries)
+    print(f"art/build {sum(sizes.values())/GIB:.2f} GiB | free {shutil.disk_usage(ROOT).free/GIB:.1f} GiB"
+          f" | eligible {len(entries)} files ({amount/GIB:.2f} GiB) | preview only")
+    if brief:
+        return
+    if retired:
+        scratch = [row for row in entries if row[1] == "scratch"]
+        scratch_bytes = sum(row[2] for row in scratch)
+        print(f"  scratch: {len(scratch)} files ({scratch_bytes/GIB:.2f} GiB)"
+              f" | retired: {len(entries)-len(scratch)} files ({(amount-scratch_bytes)/GIB:.2f} GiB)")
+    for folder, size in sizes.most_common(8):
+        print(f"  {size/GIB:8.2f} GiB  {folder}")
+    if entries:
+        print("Review before removal: python tools/clean_art_build.py --list" +
+              (" --retired" if retired else ""))
+    if not duplicates or not BUILD.is_dir():
+        return
+    buckets = {}
+    for path, info in files(BUILD):
+        if info.st_size >= 1 << 20:
+            buckets.setdefault(info.st_size, []).append(path)
+    groups = []
+    for size, paths in buckets.items():
+        if len(paths) < 2:
+            continue
+        by_hash = {}
+        for path in paths:
+            check_directory(path.parent)
+            info = path.lstat()  # Windows DirEntry.stat() can return zero links.
+            if linked(info) or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                continue
+            with path.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            if fingerprint(path) != (size, info.st_mtime_ns, info.st_dev, info.st_ino):
+                raise RuntimeError(f"Changed during disk review: {path}")
+            by_hash.setdefault(digest, []).append(path.relative_to(BUILD).as_posix())
+        groups.extend((size*(len(items)-1), sorted(items)) for items in by_hash.values() if len(items)>1)
+    print(f"Repeated bytes in files >=1 MiB: {sum(g[0] for g in groups)/GIB:.2f} GiB"
+          " (includes protected copies, not a deletion plan)")
+    for size, paths in sorted(groups, reverse=True)[:8]:
+        print(f"  {size/GIB:.2f} GiB, {len(paths)} copies: {paths[0]} | {paths[1]}")
+
+
+def weekly(output):
+    """At most one synchronous preview per week on a successful build or check."""
+    import sys
+    if output != BUILD/"harness" or not BUILD.is_dir():
+        return
+    marker = output/"storage-preview"
+    try:
+        check_directory(output)
+        if marker.is_symlink() or (marker.exists() and fingerprint(marker)[0] != 0):
+            raise ValueError("Unexpected storage preview marker")
+        if marker.exists() and time.time()-marker.stat().st_mtime < WEEK:
+            return
+        from harness import exclusive
+        with exclusive("storage-preview"):
+            if marker.exists() and time.time()-marker.stat().st_mtime < WEEK:
+                return
+            audit(brief=True)
+            marker.touch()
+    except (OSError, RuntimeError, ValueError) as error:
+        print(f"Disk preview skipped: {error}", file=sys.stderr)
 
 
 def main():

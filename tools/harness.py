@@ -354,10 +354,19 @@ def check(args):
 def main(argv=None):
     cli = argparse.ArgumentParser(
         description="1860s portrait | No Blender: status, frame, impact, context, usage, video, scan --show, build --plan.",
-        epilog="Blender: check, scan, build, delta, groom, surfaces. part writes a prototype. video --sheet writes a filmstrip. See docs/harness.md.")
+        epilog="Blender: check, scan, build, delta, groom, surfaces, probe, eyelids. part writes a prototype. video --sheet writes a filmstrip. See docs/harness.md.")
     sub = cli.add_subparsers(dest="action")
     sub.add_parser("status", help="active scene, tools and verified preview (default)")
     sub.add_parser("usage", help="read recorded request counts and tokens").add_argument("trial")
+    rust = sub.add_parser("rust", help="check the verified local Windows Rust tools")
+    choice = rust.add_mutually_exclusive_group()
+    choice.add_argument("--install", type=Path, help="restore only pinned files from a local ZIP")
+    choice.add_argument("--pack", action="store_true", help="export a local offline bundle to dist")
+    disk = sub.add_parser("disk", help="preview storage and cleanup candidates without deletion")
+    disk.add_argument("--duplicates", action="store_true", help="hash files of equal size, at least 1 MiB")
+    disk.add_argument("--retired", action="store_true", help="also review the historical selection")
+    sub.add_parser("probe", help="test a small Sculta cheek adjustment on a scratch copy and verify it")
+    sub.add_parser("eyelids", help="compare source blink keys with preview sampling")
     part = sub.add_parser("part", help="prototype a turned part in Sculta, without Blender (writes scratch files)")
     part.add_argument("profile", type=Path, help="JSON array of [radius, height] pairs in mm")
     part.add_argument("--sides", type=int, default=32, help="3 to 128")
@@ -397,7 +406,19 @@ def main(argv=None):
         "seconds")
     sub.add_parser("impact", help="trace a module or asset to assembly and checks").add_argument("module")
     args = cli.parse_args(argv)
-    if args.action == "groom":
+    if args.action == "rust":
+        import portrait_rust
+        portrait_rust.run(sys.modules[__name__], args)
+    elif args.action == "disk":
+        import clean_art_build
+        try:
+            clean_art_build.audit(args.retired, args.duplicates)
+        except RuntimeError as error:
+            raise ValueError(f"Disk review stopped: {error}") from error
+    elif args.action in ("probe", "eyelids"):
+        import portrait_probe
+        portrait_probe.run(sys.modules[__name__], args.action)
+    elif args.action == "groom":
         groom(args)
     elif args.action == "part":
         import portrait_part
@@ -421,6 +442,8 @@ def main(argv=None):
         import portrait_build
         portrait_build.run(sys.modules[__name__], args)
         if not args.plan:
+            import clean_art_build
+            clean_art_build.weekly(OUT)
             print(r"Separate build only. Check against active: .\harness.ps1 surfaces MODEL.blend --detail")
     elif args.action == "video":
         import portrait_video
@@ -434,6 +457,8 @@ def main(argv=None):
         impact(args.module)
     elif args.action == "check":
         check(args)
+        import clean_art_build
+        clean_art_build.weekly(OUT)
         print("Technical checks only. Visual review and Civ VI verification are separate.")
     elif args.action == "frame":
         video, frames = clip_info(sha(MODEL))
@@ -455,7 +480,7 @@ def main(argv=None):
         except (OSError, ValueError, TypeError, KeyError) as exc:
             print("Preview unavailable:", exc)
         print(r"Checks: .\harness.ps1 check    Preview: .\harness.ps1 frame 3.25")
-        print(r"Read only: context [topic] | video [frame] | scan --show | build --plan    Blender: scan | check | build | delta | groom | surfaces")
+        print(r"Read only: context [topic] | video [frame] | scan --show | build --plan | rust | disk    Blender: scan | check | build | delta | groom | surfaces | probe | eyelids")
         print(r"Imports: .\harness.ps1 impact facial_pose    Help: .\harness.ps1 --help")
         print("Human/head-v250 is a historical control. For game export see docs/3d-game-import.md.")
 

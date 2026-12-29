@@ -13,9 +13,13 @@ For the current 1860s portrait, use the PowerShell launcher from the repo root, 
 .\harness.ps1 scan --show           # last matching scan, no Blender
 .\harness.ps1 video 117             # MP4 changes around source frame 117
 .\harness.ps1 build --plan          # pending stages, no Blender
+.\harness.ps1 disk --retired       # include closed experiments in the storage preview
+.\harness.ps1 rust                 # verify the local offline tools
 ```
 
 `delta MODEL.blend`, `surfaces MODEL.blend [--detail]`, `groom [MODEL.blend]`, `check`, `scan` without `--show`, and `build` without `--plan` can start Blender and write files. `video FRAME --sheet` writes a PNG. `part tools/rust_lab/button-5.35.json --preview` builds an isolated OBJ and PNG with Sculta without Blender. If asked how to check, quote the command without running it. Run `.\harness.ps1 check` for motion and blink or `.\harness.ps1 check blink --fresh` to recompute eyelid checks. Use `check --full` to force normal file loading.
+
+`eyelids` samples the original blink curves with Blender. `probe` tests Sculta on a scratch copy. Both write files. See [storage and cleanup](docs/art-build-cleanup.md) and [offline tools](docs/harness-direct-rust.md).
 
 Keep coupled work in one context. For an independent video review, give the reviewer the clip before sharing diagnostic hints. See [measurements and agent workflow](docs/harness-experiments.md).
 

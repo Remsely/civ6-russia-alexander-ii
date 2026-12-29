@@ -3,6 +3,7 @@ from pathlib import Path
 import shutil
 import sys
 import uuid
+import tempfile
 
 from PIL import Image, ImageChops
 
@@ -19,20 +20,20 @@ def main():
         raise ValueError("Expected project .blend")
     work = h.ROOT/"art/build/scratch"/("pixels-"+uuid.uuid4().hex)
     work.mkdir(parents=True)
-    (work/".keep").touch()
     print(work, flush=True)
     inputs = {n: h.sha(p) for n,p in [("original", h.MODEL), ("rebuilt", other)]}
     result = {"sha256": inputs, "peaks": {}, "images": {}}
     for name, source in [("original", h.MODEL), ("rebuilt", other)]:
-        path = work/(name+".blend")
-        shutil.copyfile(source, path)
-        if h.sha(path) != inputs[name]:
-            raise ValueError("Input changed during copy")
-        with h.slot():
-            result["peaks"][name] = h.run_blender(
-                [h.blender_path(), "-b", "--factory-startup", "--disable-autoexec", path,
-                 "-t", "4", "--python-exit-code", "1", "--python", HERE/"portrait_image_probe.py",
-                 "--", work, name], work/(name+".log"))
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            path = Path(tmp)/(name+".blend")
+            shutil.copyfile(source, path)
+            if h.sha(path) != inputs[name]:
+                raise ValueError("Input changed during copy")
+            with h.slot():
+                result["peaks"][name] = h.run_blender(
+                    [h.blender_path(), "-b", "--factory-startup", "--disable-autoexec", path,
+                     "-t", "4", "--python-exit-code", "1", "--python", HERE/"portrait_image_probe.py",
+                     "--", work, name], work/(name+".log"))
     for label in ("PORTRAIT-1", "PORTRAIT-11", "AUDIENCE-69", "AUDIENCE-117"):
         with Image.open(work/f"original-{label}.png") as a, Image.open(work/f"rebuilt-{label}.png") as b:
             if a.size != b.size or a.mode != "RGBA" or b.mode != a.mode:
