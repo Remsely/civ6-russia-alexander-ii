@@ -13,7 +13,7 @@
 # Leader space (see .claude/skills/civ6-asset-pipeline): centimetres, Z up, facing +X; the figure turned by 90 deg plus
 # the pose's YAW_DEG and scaled TARGET_CM tall, exactly as render_leader.py and motion.camera place it. The importer
 # reads raw FBX values, so the map is baked into the data. The .blend is not saved.
-import bpy, bmesh, json, math, os, sys
+import bpy, bmesh, json, math, os, sys, argparse
 import numpy as np
 from mathutils import Matrix
 
@@ -102,14 +102,26 @@ _fbx_bin.elem_data_single_int32_array = _cluster_indexes
 _fbx_bin.elem_data_single_float64_array = _cluster_weights
 _fbx_bin.fbx_data_armature_elements = _skin_indexes
 
-mode = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'geometry'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('mode', nargs='?', default='geometry', choices=('geometry', 'animation'))
+parser.add_argument('meshes', nargs='?', help='optional comma-separated geometry subset')
+parser.add_argument('--out', default=OUT, help='isolated export directory')
+parser.add_argument('--current-action', action='store_true', help='export the active, already keyed loop instead of generating idle')
+parser.add_argument('--textures-dir', default=os.path.join(HERE, 'textures'), help='albedo source for UV repair')
+options = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
+mode, OUT = options.mode, os.path.abspath(options.out)
+options.textures_dir = os.path.abspath(options.textures_dir)
+if options.current_action and mode != 'animation':
+    parser.error('--current-action requires animation')
+if options.meshes and mode != 'geometry':
+    parser.error('mesh subset requires geometry')
 sc = bpy.data.scenes['Human']
 bpy.context.window.scene = sc
 rig = next(o for o in sc.objects if o.type == 'ARMATURE')
 meshes = [o for o in sc.objects if o.type == 'MESH' and not o.hide_render]
 # geometry -- Name1,Name2: only these meshes in the FBX (the figure's size and placement still from all of them),
 # to find which part the game will not take
-ONLY = sys.argv[sys.argv.index('--') + 2].split(',') if mode == 'geometry' and len(sys.argv) > sys.argv.index('--') + 2 else None
+ONLY = options.meshes.split(',') if options.meshes else None
 os.makedirs(OUT, exist_ok=True)
 
 # the same map as motion.camera: rest-pose mesh data of everything rendered
@@ -149,7 +161,7 @@ _albedo = {}
 
 def albedo(part):
     if part not in _albedo:
-        img = bpy.data.images.load(os.path.join(HERE, 'textures', ALBEDO[part] + '_albedo.png'))
+        img = bpy.data.images.load(os.path.join(options.textures_dir, ALBEDO[part] + '_albedo.png'))
         a = np.empty(img.size[0] * img.size[1] * 4, np.float32)
         img.pixels.foreach_get(a)
         _albedo[part] = a.reshape(img.size[1], img.size[0], 4)[..., :3]  # rows bottom-up, as UV v
@@ -351,14 +363,30 @@ def geometry():
 
 
 def animation():
-    n = motion.apply(sc, rig, 'idle')
+    if options.current_action:
+        if sc.frame_start != 1 or sc.frame_end <= 1:
+            raise ValueError('Current action must use frames 1..N, including a repeated closing frame')
+        if not rig.animation_data or not rig.animation_data.action:
+            raise ValueError('No active armature action')
+        source_fps = sc.render.fps / sc.render.fps_base
+        n = sc.frame_end - 1
+        # The loop must actually return to its start, including translations.
+        sc.frame_set(1)
+        first = {pb.name: pb.matrix.copy() for pb in rig.pose.bones}
+        sc.frame_set(sc.frame_end)
+        for pb in rig.pose.bones:
+            if max(abs(pb.matrix[i][j] - first[pb.name][i][j]) for i in range(4) for j in range(4)) > 1e-5:
+                raise ValueError('Current action is not a closed loop: ' + pb.name)
+    else:
+        n = motion.apply(sc, rig, 'idle')
+        source_fps = motion.FPS
     act = rig.animation_data.action
     # the loop closes on itself: frame n + 1 is frame 1 again (the springs were wound up to meet it)
     for fc in act.fcurves:
         fc.keyframe_points.insert(n + 1, fc.evaluate(1), options={'FAST'})
         fc.update()
     # retimed to the game's rate (vanilla leader animations: a key every 1/30 s), the same seconds
-    k = GAME_FPS / motion.FPS
+    k = GAME_FPS / source_fps
     for fc in act.fcurves:
         for kp in fc.keyframe_points:
             for p in (kp.co, kp.handle_left, kp.handle_right):
@@ -366,6 +394,11 @@ def animation():
         fc.update()
     last = round(1 + n * k)
     sc.render.fps, sc.render.fps_base = GAME_FPS, 1.0
+    # The loop validation leaves the scene on the last source frame. Once
+    # keyframes have been retimed, that frame number can be an intermediate
+    # pose. Apply the rig transform in the loop's starting pose; otherwise
+    # FBX may bake the intermediate pose into the skeleton's rest transforms.
+    sc.frame_set(1)
     to_leader([rig])
     # a uniform scale S and a rotation R of rest and pose alike leave each bone's own rotation as it was and scale its
     # own translation by S (basis' = S basis S^-1)
@@ -384,8 +417,8 @@ def animation():
                              bake_anim_force_startend_keying=True, bake_anim_step=1.0, bake_anim_simplify_factor=0.0,
                              **FBX)
     with open(os.path.join(OUT, ROOT + '_Idle.json'), 'w', encoding='utf-8') as f:
-        json.dump({'frames': last - 1, 'fps': GAME_FPS, 'duration': n / motion.FPS}, f)
-    print('exported', path, os.path.getsize(path), 'frames 1..%d at %d fps (%.3f s)' % (last, GAME_FPS, n / motion.FPS))
+        json.dump({'frames': last - 1, 'fps': GAME_FPS, 'duration': n / source_fps}, f)
+    print('exported', path, os.path.getsize(path), 'frames 1..%d at %d fps (%.3f s)' % (last, GAME_FPS, n / source_fps))
 
 
 {'geometry': geometry, 'animation': animation}[mode]()

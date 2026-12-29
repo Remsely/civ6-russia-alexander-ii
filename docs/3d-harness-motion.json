@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "control": {
+    "scene": "Human",
+    "frame_rate": 30,
+    "reference_frame": 6,
+    "action": "Alexander II – lids, expression and focus",
+    "input": "rejected",
+    "source_manifest": "docs/3d-harness-controls.json",
+    "intent": "Проверочный клип в Blender. Имена фаз речи описывают ключи рига. Запись речи с озвучкой здесь не проверяется."
+  },
+  "shots": [
+    {"id": "blink-open", "group": "blink", "label": "Open", "view": "eyes", "before_frame": 46, "after_frame": 46},
+    {"id": "blink-half", "group": "blink", "label": "Closing", "view": "eyes", "before_frame": 48, "after_frame": 48},
+    {"id": "blink-closed", "group": "blink", "label": "Closed", "view": "eyes", "before_frame": 49, "after_frame": 49},
+    {"id": "blink-reopening", "group": "blink", "label": "Reopening", "view": "eyes", "before_frame": 52, "after_frame": 52},
+    {"id": "blink-reopened", "group": "blink", "label": "Open again", "view": "eyes", "before_frame": 54, "after_frame": 54},
+    {"id": "speech-start", "group": "speech", "label": "Before articulation", "view": "mouth", "before_frame": 83, "after_frame": 83},
+    {"id": "speech-open", "group": "speech", "label": "Jaw open", "view": "mouth", "before_frame": 91, "after_frame": 91},
+    {"id": "speech-round", "group": "speech", "label": "Rounded lips", "view": "mouth", "before_frame": 99, "after_frame": 99},
+    {"id": "speech-bilabial", "group": "speech", "label": "Bilabial key", "view": "mouth", "before_frame": 107, "after_frame": 107},
+    {"id": "speech-labiodental", "group": "speech", "label": "Labiodental key", "view": "mouth", "before_frame": 119, "after_frame": 119},
+    {"id": "speech-end", "group": "speech", "label": "Return", "view": "mouth", "before_frame": 127, "after_frame": 127},
+    {"id": "speech-round-groom", "group": "speech", "label": "Rounded lips and groom", "view": "mouth-angle", "before_frame": 99, "after_frame": 99},
+    {"id": "speech-bilabial-groom", "group": "speech", "label": "Bilabial key and groom", "view": "mouth-angle", "before_frame": 107, "after_frame": 107},
+    {"id": "expression-neutral", "group": "expression", "label": "Neutral", "view": "threequarter", "before_frame": 6, "after_frame": 6},
+    {"id": "expression-stern", "group": "expression", "label": "Stern", "view": "threequarter", "before_frame": 27, "after_frame": 27},
+    {"id": "expression-pleased", "group": "expression", "label": "Pleased", "view": "threequarter", "before_frame": 68, "after_frame": 68},
+    {"id": "blink-held-out", "group": "blink", "label": "Reopening from Alexander's left", "view": "eyes-angle", "before_frame": 51, "after_frame": 51, "held_out": true}
+  ]
+}

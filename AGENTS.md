@@ -2,6 +2,25 @@
 
 This file provides guidance to Codex when working with code in this repository.
 
+For the current 1860s portrait, use the PowerShell launcher from the repo root, even if .venv is broken. Read-only queries:
+
+```powershell
+.\harness.ps1                       # active scene and preview
+.\harness.ps1 frame 3.25            # preview seconds -> original Blender frame
+.\harness.ps1 impact facial_pose    # module -> affected assembly and checks
+.\harness.ps1 context Blink.L       # keyframes, video coverage and sources
+.\harness.ps1 context 117           # motion signals at a source frame
+.\harness.ps1 scan --show           # last matching scan, no Blender
+.\harness.ps1 video 117             # MP4 changes around source frame 117
+.\harness.ps1 build --plan          # pending stages, no Blender
+```
+
+`delta MODEL.blend`, `surfaces MODEL.blend [--detail]`, `groom [MODEL.blend]`, `check`, `scan` without `--show`, and `build` without `--plan` can start Blender and write files. `video FRAME --sheet` writes a PNG. `part tools/rust_lab/button-5.35.json --preview` builds an isolated OBJ and PNG with Sculta without Blender. If asked how to check, quote the command without running it. Run `.\harness.ps1 check` for motion and blink or `.\harness.ps1 check blink --fresh` to recompute eyelid checks. Use `check --full` to force normal file loading.
+
+Keep coupled work in one context. For an independent video review, give the reviewer the clip before sharing diagnostic hints. See [measurements and agent workflow](docs/harness-experiments.md).
+
+Read Russian files with Get-Content -Encoding UTF8.
+
 Codex: источник проектных скиллов — `.agents/skills/`; `.claude/skills/` и `.zcode/skills/` — зеркала. После изменения скиллов синхронизируй их через `claude-config-sync`. `AGENTS.md`, `CLAUDE.md` и конфиги MCP ведутся отдельно и обычной синхронизацией не перезаписываются.
 
 Последние наработки импорта 3D и границы их проверки — `docs/3d-game-import.md`. При работе с импортом используй `civ6-3d-import`, при движении — `civ6-3d-animation`, при художественной проверке — `civ6-3d-review`. История и принятые решения важнее ранних предположений; успешный cooker не подтверждает корректную анимацию в игре.
@@ -15,6 +34,7 @@ Codex: источник проектных скиллов — `.agents/skills/`;
 - `docs/ru/design.md` / `docs/en/design.md` — двуязычный обзор дизайна; код и игровые проверки определяют фактическое поведение.
 - `docs/ru/art-pipeline.md` — как собирается арт; `docs/ru/terms.md` — русские термины.
 - `docs/3d-workflow-lessons.md` — выводы из истории работы над 3D, порядок визуальной проверки и причины регрессий; раннее исследование `docs/3d-research.md` сохранено как историческое.
+- `docs/harness.md` — команды и границы проверок портрета 1860-х. `docs/3d-harness-plan.md` — история проверок старой головы `Human`.
 
 Один репозиторий = один мод. Сам мод (то, что уходит в `Mods`) лежит в `mod/` — это проект ModBuddy (решение `RemselysAlexanderII.civ6sln` в корне). Пути файлов мода в документах (`Data/...`, `Text/...`, `.modinfo`) — относительно `mod/`. Мод вынесен из корня, потому что Asset Editor и cooker сканируют всю папку проекта, а в корне лежат `reference/` (junction на игру и SDK) и `.venv`: с ними Asset Editor падает.
 
@@ -60,7 +80,7 @@ Codex: источник проектных скиллов — `.agents/skills/`;
 ## Скиллы Codex (`.agents/skills/`)
 
 - `civ6-3d-review` — сравнение 3D-модели с портретом и проверка со всех сторон и в движении.
-- `civ6-3d-head` — точечные правки головы, кожи и глаз без потери сходства и деталей.
+- `civ6-3d-head` — локальный ремонт и пересборка формы головы с проверкой сходства и движения.
 - `civ6-3d-import` — проверенный и экспериментальный путь FBX → FGX → игровой лидер, диагностика импорта и крашей.
 - `civ6-3d-animation` — движение лидера в Blender и диагностика рассинхронизации после экспорта.
 
@@ -78,6 +98,8 @@ Codex: источник проектных скиллов — `.agents/skills/`;
 - `civ6-mod-release` — релиз, описание, Workshop.
 
 ## Правила
+
+- Временные 3D-пробы, покадровые рендеры и кэши складывай в `art/build/rebuild-1860s/<этап>/scratch/` или `art/build/scratch/<прогон>/`. Активные эксперименты защищай файлом `.keep`. Исходники, входы сборки, проверенные сцены, откат и итоговые сравнения храни вне `scratch`. После крупных серий и при еженедельной проверке места запускай предварительный просмотр `python tools/clean_art_build.py`. Порядок очистки — [docs/art-build-cleanup.md](docs/art-build-cleanup.md).
 
 - Скиллы описывают переиспользуемые рабочие процессы с чёткими границами; историю конкретных экспериментов и текущие проектные значения сохраняй в документации или ссылочных материалах. Не дублируй один процесс в нескольких скиллах.
 - Коммиты выпусков в основной ветке (`main`/`master`): заголовок `v<версия>: <описание на английском> (#<PR>)`, например `v1.5.0-alpha: Add an animated 3D model of Alexander II to the diplomacy screen (#1)`; номер PR — при наличии. Все сообщения коммитов (заголовок и тело) — на английском. В рабочих ветках заголовок `type(scope): what changed`, подробности и проверки — в теле при необходимости; подробная конвенция — `docs/commit-conventions.md`. Для существенного вклада Codex добавляй `Co-authored-by: Codex <codex@openai.com>`; не приписывай себе чужую работу.

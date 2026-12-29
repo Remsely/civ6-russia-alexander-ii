@@ -381,7 +381,10 @@ def _body_key(rig, sc, pb, frame, rot, loc):
         if deg == 'blink' or isinstance(deg, tuple):  # each lid its own way down (the stance let them down unlike);
             hd = sc['head']                              # ('blink', share): that share of the way
             share = deg[1] if isinstance(deg, tuple) else 1.0
-            deg = float(hd.get('BLINK_' + pb.name[-1].upper(), hd['BLINK_DEG'])) * share
+            if pb.name.startswith('lid_lower_'):
+                deg = float(hd.get('BLINK_LOWER_' + pb.name[-1].upper(), 0.0)) * share
+            else:
+                deg = float(hd.get('BLINK_' + pb.name[-1].upper(), hd['BLINK_DEG'])) * share
         r = Quaternion(_axis(rig, sc, pb, name), math.radians(deg)) @ r
     pb.rotation_mode = 'QUATERNION'
     pb.rotation_quaternion = q_rest.inverted() @ r @ q_rest
@@ -405,7 +408,15 @@ def apply(sc, rig, name):
     for pb in rig.pose.bones:
         pb.matrix_basis.identity()
     rig.animation_data_clear()
-    for bone, keys in m['keys'].items():
+    keys_by_bone = dict(m['keys'])
+    # Continuous lids opt into lower-lid motion through scene metadata. Legacy
+    # cap-based heads retain exactly their old animation channels and angles.
+    for side in 'lr':
+        upper, lower = 'lid_upper_' + side, 'lid_lower_' + side
+        if ('BLINK_LOWER_' + side.upper() in sc.get('head', {})
+                and lower in rig.pose.bones and upper in keys_by_bone):
+            keys_by_bone.setdefault(lower, keys_by_bone[upper])
+    for bone, keys in keys_by_bone.items():
         pb = rig.pose.bones.get(bone)
         if pb is None:
             continue

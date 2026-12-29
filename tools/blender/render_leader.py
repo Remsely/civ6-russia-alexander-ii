@@ -31,6 +31,7 @@ ap.add_argument('--frame', type=int)
 ap.add_argument('--target-cm', type=float, default=150.0, help='model height in leader space, as in the export')
 ap.add_argument('--res', default='1280x720')
 ap.add_argument('--samples', type=int, default=32)
+ap.add_argument('--path-traced', action='store_true', help='Cycles diagnostic render, including mouth/eye self-occlusion; default remains Eevee')
 ap.add_argument('--transparent', action='store_true')
 ap.add_argument('--views', help='comma list instead of the game shot: full<yaw>, bust<yaw>, head<yaw>, shoulder|chest|waist|hip|shin|feet<yaw> (yaw in degrees round the '
                 'model, 0 = front, 90 = his left side, 180 = back; @deg - camera elevation, default 3), e.g. full0,full45,full90,full180,head0,head45,head90; '
@@ -130,6 +131,10 @@ for engine in ('BLENDER_EEVEE_NEXT', 'BLENDER_EEVEE'):
         pass
 if hasattr(sc, 'eevee'):
     sc.eevee.taa_render_samples = args.samples
+if args.path_traced:
+    sc.render.engine = 'CYCLES'
+    sc.cycles.samples = args.samples
+    sc.cycles.use_denoising = True
 w, h = (int(x) for x in args.res.lower().split('x'))
 sc.render.resolution_percentage = 100
 sc.render.film_transparent = args.transparent

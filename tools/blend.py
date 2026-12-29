@@ -6,6 +6,10 @@
     python tools/blend.py render art/3d/alexander_leader.blend --scene Human --views full0,full45,full90,full180,head0,head45,head90
         (turntable views, plus <out stem>_sheet.png with all of them: one row of full views, one of head views;
          the view 'ref' also gives <out stem>_refcmp.png - the model over alexander_ii_full.png, outline in cyan)
+    python tools/blend.py compare BEFORE.blend AFTER.blend --reference PORTRAIT.png --calibration CAMERA.json --out NEW_DIR
+        [--guides] [--pin NAME VIEW X Y] [--sections]
+        (fixed head-space cameras, clean renders, a comparison sheet, and run.json)
+    python tools/blend.py compare BEFORE.blend AFTER.blend --reference PORTRAIT.png --calibration CAMERA.json --out NEW_DIR --motion SHOTS.json
 
     python tools/blend.py clash art/3d/alexander_leader.blend --scene Human [--motion test --frames 20,40,70]
         (pairs of meshes that run through each other: crossing triangles at rest and at the frames)
@@ -66,6 +70,10 @@ def audit_summary(rep):
 
 
 def main():
+    if sys.argv[1:2] == ['compare']:
+        from blender_compare import main as compare
+        compare(sys.argv[2:], ROOT, BLENDER)
+        return
     if len(sys.argv) < 2 or sys.argv[1] not in SCRIPTS:
         sys.exit(__doc__)
     cmd, rest = sys.argv[1], sys.argv[2:]

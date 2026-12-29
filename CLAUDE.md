@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Источник проектных скиллов — `.agents/skills/` Codex; `.claude/skills/` и `.zcode/skills/` — зеркала. Меняй исходный скилл в `.agents/skills/` и синхронизируй оба зеркала скриптом `.agents/skills/claude-config-sync/scripts/sync_claude_configs.py`. `CLAUDE.md` и `AGENTS.md` ведутся отдельно; скрипт их не перезаписывает.
 
+Для портрета 1860-х начни с `.\harness.ps1` из корня. Проверки движения и поиск кадра превью — [docs/harness.md](docs/harness.md). Сцена `Human` относится к прежней модели.
+
 ## Состояние проекта
 
 Репозиторий — мод «Remsely's Russian Empire: Alexander II» (альтернативный лидер России для Civilization VI). В сборке есть лидер, способность «Великие реформы», повестка «Освободитель», новые названия городов и столица, 2D-арт и анимированный 3D-лидер. В Windows доступны русская озвучка дипломатии и русское или английское вступление на загрузке. Состояние версии и границы игровой проверки ведутся в `ROADMAP.md` и `docs/ru/TESTING.md`.
@@ -54,7 +56,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Скиллы проекта (`.claude/skills/`)
 
 - `civ6-3d-review` — сравнение 3D-модели с портретом и проверка со всех сторон и в движении.
-- `civ6-3d-head` — точечные правки головы, кожи и глаз без потери сходства и деталей.
+- `civ6-3d-head` — локальный ремонт и пересборка формы головы с проверкой сходства и движения.
 - `civ6-3d-import` — импорт и диагностика 3D-лидера в игре.
 - `civ6-3d-animation` — движение и диагностика рассинхронизации после экспорта.
 - `claude-config-sync` — зеркалирование скиллов Codex для Claude Code и Z Code.
