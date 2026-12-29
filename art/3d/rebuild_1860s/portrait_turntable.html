@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Александр II · круговой осмотр</title>
+<style>
+*{box-sizing:border-box}body{margin:20px auto;max-width:1180px;padding:0 16px;background:#f7f5ef;color:#263a3f;font:16px/1.45 "Segoe UI",sans-serif}
+header,nav{display:flex;gap:16px;align-items:center;flex-wrap:wrap}h1{font-size:24px;margin:0 auto 0 0}a{color:#116779}
+main{display:grid;grid-template-columns:1fr 1fr;gap:10px}figure{margin:0}figcaption{font-size:17px;font-weight:600;margin:7px 0 3px}img{display:block;width:100%;height:auto}
+nav{margin:15px 0}input{width:min(400px,57vw);accent-color:#146c7a}button{font:inherit;background:#fffdf7;border:1px solid #a9b4af;border-radius:4px;padding:3px 12px;cursor:pointer}
+.photo{position:relative}.photo svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+fieldset{display:flex;gap:14px;align-items:center;flex-wrap:wrap;width:fit-content;border:0;margin:0;padding:0}fieldset label{cursor:pointer}fieldset input{width:auto}
+@media(max-width:560px){main{gap:4px}body{padding:0 6px}nav{gap:7px}}
+</style>
+<header><h1>Александр II · круговой осмотр</h1><a href="face-details.html">Контуры деталей</a></header>
+<nav aria-label="Угол камеры"><button id="prev" aria-label="Повернуть на 10 градусов назад">←</button><input id="rotation" type="range" min="0" max="35" value="0" aria-label="Поворот камеры"><button id="next" aria-label="Повернуть на 10 градусов вперёд">→</button><output id="angle" for="rotation"></output></nav>
+<fieldset aria-label="Видимые контуры"></fieldset>
+<main><figure><figcaption>До правки</figcaption><div class="photo"><img id="before" width="512" height="544" alt="Исходная модель"><svg viewBox="0 0 512 544" aria-hidden="true"></svg></div></figure><figure><figcaption>После правки</figcaption><div class="photo"><img id="after" width="512" height="544" alt="Исправленная модель"><svg viewBox="0 0 512 544" aria-hidden="true"></svg></div></figure></main>
+<script type="application/json" id="sources">__SOURCES__</script><script type="application/json" id="frames">__FRAMES__</script><script type="application/json" id="guides">__LINES__</script>
+<script>
+const photos=JSON.parse(document.querySelector('#frames').textContent),slider=document.querySelector('#rotation');
+const lines=JSON.parse(document.querySelector('#guides').textContent);
+const markers={brow:['Брови','#ffd45b'],glabella:['Межбровье','#ffba83'],whiskers:['Усы','#c2eaff'],chops:['Бакенбарды','#c9eca1'],temple_edge:['Волосы над ухом','#a4e7e2'],outer_canthus:['Наружный угол глаза','#ffce5a'],ear_concha_tragus:['Ушная чаша','#8be8e0'],left_curl:['Левый завиток','#ffe7b4']};
+const field=document.querySelector('fieldset'), switches=[];
+for(const [key,[caption]] of Object.entries(markers)){
+ if(!Object.values(lines).some(view=>view.before?.[key]?.length || view.after?.[key]?.length))continue;
+ const label=document.createElement('label'),box=document.createElement('input');
+ box.type='checkbox';box.value=key;label.append(box,' '+caption);field.append(label);switches.push(box);
+}
+if(!switches.length)field.remove();
+function show(){const a=Number(slider.value)*10,pair=photos[a];document.querySelector('#before').src=pair[0];document.querySelector('#after').src=pair[1];
+ for(const stage of ['before','after']){
+   const svg=document.querySelector('#'+stage+' + svg');svg.replaceChildren();
+   for(const input of switches.filter(el=>el.checked)){
+     const curves=lines[a]?.[stage]?.[input.value]||[];
+     const d=curves.filter(c=>c.length>=2).map(c=>'M'+c.map(p=>p.join(',')).join('L')).join(' ');
+     if(!d)continue;
+     for(const [stroke,width] of [['#233a3c',2.4],[markers[input.value][1],1.35]]){
+       const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+       for(const [k,v] of Object.entries({d,stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}))path.setAttribute(k,v);
+       svg.append(path);
+     }
+   }
+ }
+ const named={0:'Анфас',90:'Левый профиль Александра',180:'Затылок',270:'Правый профиль Александра'};
+ document.querySelector('#angle').textContent=a+'°'+(named[a]?' · '+named[a]:'');}
+slider.oninput=show;
+switches.forEach(el=>el.onchange=show);
+for(const [id,step] of [['prev',-1],['next',1]])document.getElementById(id).onclick=()=>{slider.value=(Number(slider.value)+step+36)%36;show()};
+show();
+</script></html>

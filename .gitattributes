@@ -3,3 +3,7 @@
 *.tex binary
 *.blp binary
 *.png binary
+*.npz binary
+*.mp4 binary
+tools/rust_lab/*.rs -text
+art/3d/rebuild_1860s/alexander_portrait.blend filter=lfs diff=lfs merge=lfs -text
