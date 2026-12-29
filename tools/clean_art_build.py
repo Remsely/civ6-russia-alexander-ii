@@ -153,7 +153,7 @@ def fingerprint(path):
     return info.st_size, info.st_mtime_ns, info.st_dev, info.st_ino
 
 
-def plan(retired=False):
+def plan(retired=False, *, retained=None):
     if not BUILD.exists():
         return Counter(), []
     check_directory(BUILD)
@@ -198,9 +198,20 @@ def plan(retired=False):
             if reason:
                 pending[path] = reason
 
-    pending = {path: reason for path, reason in pending.items()
-               if path.relative_to(BUILD) not in exclusions
-               and protected.isdisjoint(path.relative_to(BUILD).parents)}
+    def record(path, why):
+        if retained is not None and pending[path] != "scratch":
+            retained[why, "files"] += 1
+            retained[why, "bytes"] += path.lstat().st_size
+
+    for path in list(pending):
+        rel = path.relative_to(BUILD)
+        if rel in exclusions:
+            record(path, "dependency manifest")
+        elif not protected.isdisjoint(rel.parents):
+            record(path, "protected directory")
+        else:
+            continue
+        del pending[path]
     if not pending:
         return sizes, []
     for folder in (ROOT / "docs", ROOT / "art/3d"):
@@ -209,12 +220,18 @@ def plan(retired=False):
     documents.extend(ROOT.glob("*.md"))
     notes = references(documents)
     candidates = []
-    for path in sorted(ignored(pending)):
+    eligible = ignored(pending)
+    if retained is not None:
+        for path in pending.keys() - eligible:
+            record(path, "tracked or not ignored")
+    for path in sorted(eligible):
         rel = path.relative_to(BUILD)
         parts = path.relative_to(ROOT).parts
         if any("/".join(parts[i:]).lower() in notes for i in range(len(parts) - 1)):
+            record(path, "documented path")
             continue
         if path.lstat().st_nlink != 1:
+            record(path, "hard links")
             continue
         candidates.append((rel.as_posix(), pending[path], *fingerprint(path)))
     return sizes, candidates
@@ -246,7 +263,8 @@ def apply(entries, expected):
 def audit(retired=False, duplicates=False, *, brief=False):
     """Report candidates separately from duplicate content, which can include backups."""
     import shutil
-    sizes, entries = plan(retired)
+    retained = Counter()
+    sizes, entries = plan(retired, retained=retained if retired else None)
     amount = sum(row[2] for row in entries)
     print(f"art/build {sum(sizes.values())/GIB:.2f} GiB | free {shutil.disk_usage(ROOT).free/GIB:.1f} GiB"
           f" | eligible {len(entries)} files ({amount/GIB:.2f} GiB) | preview only")
@@ -257,6 +275,9 @@ def audit(retired=False, duplicates=False, *, brief=False):
         scratch_bytes = sum(row[2] for row in scratch)
         print(f"  scratch: {len(scratch)} files ({scratch_bytes/GIB:.2f} GiB)"
               f" | retired: {len(entries)-len(scratch)} files ({(amount-scratch_bytes)/GIB:.2f} GiB)")
+        for why in sorted({key for key, _ in retained}):
+            print(f"  kept from retired selection ({why}): {retained[why, 'files']} files,"
+                  f" {retained[why, 'bytes']/GIB:.2f} GiB")
     for folder, size in sizes.most_common(8):
         print(f"  {size/GIB:8.2f} GiB  {folder}")
     if entries:

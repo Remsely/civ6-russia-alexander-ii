@@ -68,6 +68,19 @@ class CleanupTest(unittest.TestCase):
         self.assertEqual(cleanup.plan()[1], [])
         self.assertEqual(self.preview(), [])
 
+    def test_retained_reasons_do_not_expand_selection(self):
+        from collections import Counter
+        prefix = "head-v250/anatomy18/"
+        self.put(prefix + "candidate.blend")
+        self.put(prefix + "study.blend")
+        self.put("head-v250/README.md", "anatomy18/study.blend")
+        self.put("cleanup-links.json", '["head-v250/anatomy18/candidate.blend"]')
+        kept = Counter()
+        with patch.object(time, "time", return_value=self.start + 2 * cleanup.WEEK):
+            self.assertEqual(cleanup.plan(True, retained=kept)[1], [])
+        self.assertEqual(kept["dependency manifest", "files"], 1)
+        self.assertEqual(kept["documented path", "bytes"], 4)
+
     def test_preview_change_and_retry(self):
         path = self.put("rebuild-1860s/new/scratch/one.blend")
         entries = self.preview()

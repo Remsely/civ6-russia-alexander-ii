@@ -78,6 +78,37 @@ def field(obj, key):
     return read_field(seq, attr, width, t), lambda a: seq.foreach_set(attr, a)
 
 
+def discard_unused_brow_tables():
+    """Blender omits unused objects on save but keeps their single-user meshes."""
+    for obj in list(bpy.data.objects):
+        if (obj.users or obj.use_fake_user or obj.library or obj.type != "MESH"
+                or not obj.name.startswith("Brows | ") or " | Coarse anchors" not in obj.name):
+            continue
+        mesh = obj.data
+        if (mesh.users != 1 or mesh.use_fake_user or mesh.library or mesh.name != obj.name
+                or not {"triangle", "weights", "residual", "ring"} <= set(mesh.attributes.keys())):
+            continue
+        bpy.data.objects.remove(obj, do_unlink=False)
+        if mesh.users == 0:
+            bpy.data.meshes.remove(mesh, do_unlink=False)
+
+
+def restore_brow_names():
+    # The replay builds the same three operations in a different order.
+    for side in "LR":
+        name = f"Brows | {side} | Arch fibers | Coarse attachment"
+        tree = bpy.data.node_groups[name + ".003"]
+        nodes = [tree.nodes[key] for key in ("Math", "Math.001", "Math.002")]
+        if (name in bpy.data.node_groups or [n.operation for n in nodes] !=
+                ["DIVIDE", "FLOOR", "LESS_THAN"]):
+            raise ValueError(f"Unexpected attachment layout: {name}")
+        tree.name = name
+        nodes[2].name = "Temporary threshold"
+        nodes[1].name = "Math.002"
+        nodes[0].name = "Math.001"
+        nodes[2].name = "Math"
+
+
 def apply(path):
     with np.load(path, allow_pickle=False) as archive:
         rows = json.loads(archive["manifest"].tobytes())
@@ -121,6 +152,8 @@ if __name__ == "__main__":
     if output.exists() or output.suffix != ".blend" or not bpy.data.filepath:
         raise ValueError("Require a loaded scene and a new output file")
     apply(layer)
+    discard_unused_brow_tables()
+    restore_brow_names()
     bpy.context.preferences.filepaths.save_version = 0
     if "FINISHED" not in bpy.ops.wm.save_as_mainfile(filepath=str(output.resolve()), compress=True):
         raise RuntimeError("Could not save portrait")

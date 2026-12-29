@@ -354,7 +354,7 @@ def check(args):
 def main(argv=None):
     cli = argparse.ArgumentParser(
         description="1860s portrait | No Blender: status, frame, impact, context, usage, video, scan --show, build --plan.",
-        epilog="Blender: check, scan, build, delta, groom, surfaces, probe, eyelids. part writes a prototype. video --sheet writes a filmstrip. See docs/harness.md.")
+        epilog="Blender: check, scan, build, delta, groom, surfaces, assets, probe, eyelids. part writes a prototype. video --sheet writes a filmstrip. See docs/harness.md.")
     sub = cli.add_subparsers(dest="action")
     sub.add_parser("status", help="active scene, tools and verified preview (default)")
     sub.add_parser("usage", help="read recorded request counts and tokens").add_argument("trial")
@@ -374,6 +374,8 @@ def main(argv=None):
     g = sub.add_parser("groom", help="audit hair, brow and whisker controls, optionally compare with a copy")
     g.add_argument("model", nargs="?", type=Path, help="trusted .blend to compare to active portrait")
     g.add_argument("--fresh", action="store_true", help="read controls again in Blender")
+    assets = sub.add_parser("assets", help="compare portrait inventory, nodes, texture pixels and action keys")
+    assets.add_argument("model", type=Path, help="trusted portrait .blend in this checkout")
     surface = sub.add_parser("surfaces", help="compare meshes and thick curves in five WORK frames")
     surface.add_argument("model", type=Path, help="trusted portrait .blend in this checkout")
     surface.add_argument("--detail", action="store_true", help="measure drift on mismatching surfaces")
@@ -426,6 +428,9 @@ def main(argv=None):
     elif args.action == "usage":
         import harness_usage
         harness_usage.report(ROOT, args.trial)
+    elif args.action == "assets":
+        import portrait_assets
+        portrait_assets.run(sys.modules[__name__], args.model)
     elif args.action == "surfaces":
         from rust_lab import bench_surfaces
         bench_surfaces.run(args.model, args.detail)
@@ -444,7 +449,7 @@ def main(argv=None):
         if not args.plan:
             import clean_art_build
             clean_art_build.weekly(OUT)
-            print(r"Separate build only. Check against active: .\harness.ps1 surfaces MODEL.blend --detail")
+            print(r"Separate build only. Compare: .\harness.ps1 assets MODEL.blend and .\harness.ps1 surfaces MODEL.blend --detail")
     elif args.action == "video":
         import portrait_video
         if args.sheet and args.frame is None:
@@ -480,7 +485,7 @@ def main(argv=None):
         except (OSError, ValueError, TypeError, KeyError) as exc:
             print("Preview unavailable:", exc)
         print(r"Checks: .\harness.ps1 check    Preview: .\harness.ps1 frame 3.25")
-        print(r"Read only: context [topic] | video [frame] | scan --show | build --plan | rust | disk    Blender: scan | check | build | delta | groom | surfaces | probe | eyelids")
+        print(r"Read only: context [topic] | video [frame] | scan --show | build --plan | rust | disk    Blender: scan | check | build | delta | groom | surfaces | assets | probe | eyelids")
         print(r"Imports: .\harness.ps1 impact facial_pose    Help: .\harness.ps1 --help")
         print("Human/head-v250 is a historical control. For game export see docs/3d-game-import.md.")
 
