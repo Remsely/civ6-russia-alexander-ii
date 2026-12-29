@@ -3,6 +3,7 @@
 # animation as geometry in ParseWigFiles); calling the importer directly avoids that and needs no restarts.
 #
 # powershell -ExecutionPolicy Bypass -File tools\fbx_to_fgx.ps1 -Fbx <file.fbx> -Out <folder> -Name <fgx name> -Mode Animation [-Node <root node>]
+# Add -UncompressedAnimation for an experimental raw-keyframe animation export (not validated in game).
 # powershell -ExecutionPolicy Bypass -File tools\fbx_to_fgx.ps1 -Fbx <file.fbx> -Out <folder> -Name <fgx name> -Mode Geometry -Node <root node>
 # powershell -ExecutionPolicy Bypass -File tools\fbx_to_fgx.ps1 -Fbx <file.fbx> -Mode List
 param(
@@ -10,9 +11,11 @@ param(
     [ValidateSet('Animation', 'Geometry', 'List')][string]$Mode = 'List',
     [string]$Out,
     [string]$Name,
-    [string]$Node
+    [string]$Node,
+    [switch]$UncompressedAnimation
 )
 $ErrorActionPreference = 'Stop'
+if ($UncompressedAnimation -and $Mode -ne 'Animation') { throw '-UncompressedAnimation requires -Mode Animation' }
 $dir = "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization VI SDK\AssetModTools\AssetEditor"
 $Fbx = (Resolve-Path $Fbx).Path
 if ($Out) { New-Item -ItemType Directory -Force $Out | Out-Null; $Out = (Resolve-Path $Out).Path }
@@ -98,6 +101,7 @@ public static class GrannyDialog {
     VirtualFreeEx(p, mem, 0, 0x8000); CloseHandle(p); return ok;
   }
   [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr h);
+  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint flags);
   static void Slide(IntPtr w, string caption, int value) {
     IntPtr bar = IntPtr.Zero; bool after = false;
     foreach (var c in Children(w)) {
@@ -117,19 +121,55 @@ public static class GrannyDialog {
     if ((int)SendMessage(b, 0xF0, IntPtr.Zero, IntPtr.Zero) != 1) SendMessage(b, 0xF5, IntPtr.Zero, IntPtr.Zero);  // BM_GETCHECK / BM_CLICK
     Log += caption + "=" + (int)SendMessage(b, 0xF0, IntPtr.Zero, IntPtr.Zero) + "; ";
   }
+  static bool Untick(IntPtr w, string caption) {
+    var b = Child(w, "Button", caption);
+    if (b == IntPtr.Zero) { Log += "no '" + caption + "'; "; return false; }
+    if ((int)SendMessage(b, 0xF0, IntPtr.Zero, IntPtr.Zero) == 1) SendMessage(b, 0xF5, IntPtr.Zero, IntPtr.Zero);
+    int state = (int)SendMessage(b, 0xF0, IntPtr.Zero, IntPtr.Zero);
+    Log += caption + "=" + state + "; ";
+    return state == 0;
+  }
+  static bool Checked(IntPtr w, string caption) {
+    var b = Child(w, "Button", caption);
+    return b != IntPtr.Zero && (int)SendMessage(b, 0xF0, IntPtr.Zero, IntPtr.Zero) == 1;
+  }
+  static void CancelAnimationDialog(IntPtr w) {
+    var cancel = Child(w, "Button", "Cancel");
+    if (cancel != IntPtr.Zero && PostMessage(cancel, 0xF5, IntPtr.Zero, IntPtr.Zero)) return;  // BM_CLICK
+    Log += "Cancel unavailable or could not be posted; trying WM_CLOSE; ";
+    var root = GetAncestor(w, 2);  // GA_ROOT
+    if (root == IntPtr.Zero || !PostMessage(root, 0x10, IntPtr.Zero, IntPtr.Zero))  // WM_CLOSE
+      Log += "could not post WM_CLOSE; ";
+  }
   public static void Start(int pid, string category, string[] on) {
     var t = new Thread(() => {
+      IntPtr w = IntPtr.Zero;
       try {
-        IntPtr w = IntPtr.Zero;
         for (int k = 0; k < 600 && w == IntPtr.Zero; k++) { Thread.Sleep(100); w = TopWindow((uint)pid, "GrannyRootSettingsWindowClass"); }
         if (w == IntPtr.Zero) { Log += "no settings dialog"; return; }
-        if (!SelectItem(Child(w, "SysListView32", null), category)) { Log += "no '" + category + "'; "; return; }
+        if (!SelectItem(Child(w, "SysListView32", null), category)) {
+          Log += "no '" + category + "'; ";
+          if (category == "Animations") CancelAnimationDialog(w);
+          return;
+        }
         Thread.Sleep(300);
-        foreach (var c in on) { var kv = c.Split('='); if (kv.Length == 2) Slide(w, kv[0], int.Parse(kv[1])); else Tick(w, c); }
+        bool settingsOk = true;
+        foreach (var c in on) { if (c.StartsWith("!")) { if (!Untick(w, c.Substring(1))) settingsOk = false; } else { var kv = c.Split('='); if (kv.Length == 2) Slide(w, kv[0], int.Parse(kv[1])); else Tick(w, c); } }
+        if (category == "Animations" && !settingsOk) { CancelAnimationDialog(w); return; }
         Tick(w, "Close when complete");
-        PostMessage(Child(w, "Button", "Export"), 0xF5, IntPtr.Zero, IntPtr.Zero);  // the export runs in the dialog's thread
+        if (category == "Animations" && !Checked(w, "Close when complete")) {
+          Log += "cannot enable 'Close when complete'; "; CancelAnimationDialog(w); return;
+        }
+        var exportButton = Child(w, "Button", "Export");
+        if (category == "Animations" && exportButton == IntPtr.Zero) {
+          Log += "no 'Export'; "; CancelAnimationDialog(w); return;
+        }
+        bool posted = PostMessage(exportButton, 0xF5, IntPtr.Zero, IntPtr.Zero);  // the export runs in the dialog's thread
+        if (category == "Animations" && !posted) {
+          Log += "cannot activate 'Export'; "; CancelAnimationDialog(w); return;
+        }
         Log += "exported";
-      } catch (Exception e) { Log += e.Message; }
+      } catch (Exception e) { Log += e.Message; if (category == "Animations" && w != IntPtr.Zero) CancelAnimationDialog(w); }
     });
     t.IsBackground = true; t.Start();
   }
@@ -146,8 +186,23 @@ switch ($Mode) {
         # -Node is the root model, not the take: with the take name the .fgx gets no track groups and nothing moves.
         # The track group is named after the root; it must match the body geometry's model name (Peter: Root/Root).
         if (-not $Node) { $Node = @($fbxi.GetRootModels($Fbx))[0] }
-        $r = $fbxi.ExportAnimation($Fbx, $Out, $Node, $Name)  # the importer appends .fgx itself
-        "ExportAnimation '$Node' -> $Out\$Name.fgx : $r"
+        if ($UncompressedAnimation) {
+            # ExportAnimation always uses the importer's saved defaults. Use the same
+            # native export dialog as Geometry to explicitly disable animation compression.
+            # This emits raw keyframe curves and has not been validated in Civ VI.
+            $export = $impl.ManifestModule.GetMethods([Reflection.BindingFlags]'Public,NonPublic,Static') |
+                Where-Object { $_.Name -eq 'ExportFBXScene' } | Select-Object -First 1
+            Add-Type -TypeDefinition $GrannyDialog
+            [GrannyDialog]::Start($PID, 'Animations', [string[]]@('!Compress animation data'))
+            $ok = $export.Invoke($null, [object[]]@([string]$Fbx, [string]$Node, [IO.Path]::Combine($Out, "$Name.fgx"), $true, $true, $form.Handle))
+            "ExportFBXScene uncompressed '$Node' -> $Out\$Name.fgx : $ok; dialog: $([GrannyDialog]::Log)"
+            if (-not $ok -or [GrannyDialog]::Log -notmatch 'Compress animation data=0' -or [GrannyDialog]::Log -notmatch 'exported') {
+                throw "uncompressed animation export failed: $([GrannyDialog]::Log)"
+            }
+        } else {
+            $r = $fbxi.ExportAnimation($Fbx, $Out, $Node, $Name)  # the importer appends .fgx itself
+            "ExportAnimation '$Node' -> $Out\$Name.fgx : $r"
+        }
     }
     'Geometry' {
         # ExportGeometry runs the exporter with its default mesh settings, which suit no leader: no tangents or binormals

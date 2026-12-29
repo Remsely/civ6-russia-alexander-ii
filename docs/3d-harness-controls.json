@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "baseline_manifest": "art/build/head-v250/harness-baseline/inputs.json",
+  "blender_version": "4.5.10 LTS",
+  "inputs": {
+    "original": {
+      "path": "art/3d/alexander_leader.blend",
+      "sha256": "be7a3e21c18c7f8e5fe8a619dfa59d8edc0f3cfaaa2139e4e5a7f6e320c35b22",
+      "bytes": 12237732
+    },
+    "rejected": {
+      "path": "art/build/head-v250/portrait-detail-review/reviewed/Alexander_II_Head_v250.blend",
+      "sha256": "228285e5fad35b1b191a25ff3c481b07a6ca7ef843be0fd6f807f1576ae1292e",
+      "bytes": 240839399
+    },
+    "calibrated_portrait": {
+      "path": "art/3d/head/head_input.png",
+      "sha256": "c664f1c6c1eb115b6e76f1ac29272ba0b8a04eca2b82fe981e9e60813baf94b4",
+      "bytes": 782141
+    },
+    "artistic_reference": {
+      "path": "art/source/alexander_ii_full.png",
+      "sha256": "eb22da23969dbd19983d0d3ff678e7be60186a0bffff64c2b55c9b0e972627d4",
+      "bytes": 1639415
+    },
+    "historical_profile": {
+      "path": "art/build/head-v250/historical-profile-reference01/kuk2.jpg",
+      "sha256": "bf9780fe12f2077592d77853662ec130dbdff6f2205179b8d0c6b57081a6bd9a",
+      "bytes": 268262
+    },
+    "historical_profile_provenance": {
+      "path": "art/build/head-v250/historical-profile-reference01/README.md",
+      "sha256": "624e09654ba9e868db9c466ea65fea661527902fcfcc0a86d28238f6f9a90d03",
+      "bytes": 1740
+    },
+    "eye_aperture": {
+      "path": "art/build/head-v250/portrait-detail-review/reviewed/eye-aperture.json",
+      "sha256": "4fe30408e769e73b3d8aea2bc3a5de0752b7c3b8e9dd261e807a3aeee36dc447",
+      "bytes": 7827
+    },
+    "calibration": {
+      "path": "art/build/head-v250/harness-baseline/calibration.json",
+      "sha256": "92c39101baab35b3decea620f5d1efd0ba98f5915af3b045377b9ad029036ff1",
+      "bytes": 6537
+    }
+  },
+  "reference_usage": {
+    "camera_fit": {
+      "input": "calibrated_portrait",
+      "anchors": ["pupil_image_left", "pupil_image_right", "ear_upper", "ear_outer", "ear_lobe"],
+      "assumed_distance_m": 0.8,
+      "rms_px": 8.807842198165924,
+      "leave_one_out_rms_px": 23.795270306632155,
+      "limit": "Точки на ухе коррелируют, положение зрачков зависит от взгляда. Исключение по одной точке измеряет устойчивость подгонки на том же снимке."
+    },
+    "artistic_reference": "artistic_reference",
+    "held_out_profile": {
+      "input": "historical_profile",
+      "provenance": "historical_profile_provenance",
+      "view": "opposite",
+      "limit": "Снимок 1860-х служит дополнительным ориентиром для видимого профиля. Возраст, оптика и бакенбарды ограничивают сопоставление."
+    }
+  },
+  "cases": {
+    "scene-axis-front": {
+      "before": {"input": "rejected", "scene": "Human", "frame": 6},
+      "after": {"input": "rejected", "scene": "Human", "frame": 6},
+      "views": ["front", "scene-front"],
+      "shading": "clay",
+      "expected": {
+        "front": {"angle_from_head_forward_deg_lt": 1},
+        "scene-front": {"angle_from_head_forward_deg_gt": 30, "observed_deg": 38.825056},
+        "description": "Камера front даёт анфас. Камера scene-front смотрит вдоль оси мира −Y и показывает лицо в три четверти."
+      }
+    },
+    "anatomical-left": {
+      "before": {"input": "rejected", "scene": "Human", "frame": 48},
+      "after": {"input": "rejected", "scene": "Human", "frame": 48},
+      "views": ["eyes", "eyes-angle"],
+      "shading": "studio",
+      "expected": {
+        "eye_bone_center_x_order": ["eye_r", "eye_l"],
+        "view": "eyes",
+        "archived_aperture": {
+          "input": "eye_aperture",
+          "frame": 48,
+          "0/l": {"pixels": 251, "open_height_mm": 4.29},
+          "0/r": {"pixels": 8, "open_height_mm": 0.39}
+        },
+        "description": "На анфасе левый глаз Александра находится справа и заметно шире открыт на кадре 48. Вид eyes-angle показывает левое веко с его стороны."
+      },
+      "held_out": {
+        "input": "rejected",
+        "scene": "Human",
+        "frame": 51,
+        "view": "eyes-angle",
+        "visual_reference": "art/build/head-v250/portrait-detail-review/reviewed/after/head/eyes-angle-051.png",
+        "description": "На выходе из моргания проверяем ту же сторону и переход века над глазом."
+      }
+    },
+    "heavier-lower-contour": {
+      "before": {"input": "original", "scene": "Human", "frame": 1},
+      "after": {"input": "rejected", "scene": "Human", "frame": 6},
+      "views": ["portrait", "front", "profile", "threequarter", "opposite"],
+      "shading": "clay",
+      "expected": {
+        "review": "manual",
+        "outcome": "rejected",
+        "evidence": "art/build/head-v250/shape-reset/shape-comparison.jpg",
+        "description": "У отвергнутой версии нижний контур выглядит тяжелее. В анфас и три четверти заметны широкие боковые объёмы, в профиль виден резкий переход к шее. Борода, вшитая в сетку, влияет на видимый контур."
+      },
+      "held_out": {
+        "view": "opposite",
+        "reference": "historical_profile",
+        "description": "На правом профиле Александра сверяем видимые участки подбородка и перехода к шее."
+      }
+    },
+    "a-a": {
+      "before": {"input": "rejected", "scene": "Human", "frame": 6},
+      "after": {"input": "rejected", "scene": "Human", "frame": 6},
+      "views": ["profile", "opposite"],
+      "shading": "clay",
+      "expected": {
+        "fixed_cameras_match": true,
+        "equal_decoded_pixels": true,
+        "input_files_unchanged": true,
+        "description": "Повторная съёмка той же сцены даёт одинаковые параметры камер и декодированные пиксели. Сравнение не показывает изменений."
+      }
+    }
+  }
+}

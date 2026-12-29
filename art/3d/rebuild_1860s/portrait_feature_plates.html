@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Александр II · детали лица</title>
+<style>
+:root{color-scheme:light;font:16px/1.45 "Segoe UI",sans-serif;color:#25393e;background:#f7f5ef}*{box-sizing:border-box}
+body{max-width:1650px;margin:auto;padding:18px 2vw}header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+h1{font-size:24px;font-weight:620;margin:0 auto 0 0}h2{font-size:16px;margin:16px 0 4px;font-weight:600}
+select,button{font:inherit;color:inherit;background:#fffdf7;border:1px solid #aab6b4;border-radius:5px;padding:5px 10px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #15708a}button{cursor:pointer}label{padding:2px 5px}input{accent-color:#166a79}
+nav{margin:14px 0 10px}select{max-width:100%}#count,footer,p{color:#4c5d61}p{margin:6px 0 9px}main{min-height:60vh}
+.panels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}figure{margin:0;min-width:0}figcaption{font-size:13px;padding:0 0 3px}
+svg{display:block;width:100%;aspect-ratio:2.05;background:#fffdf7;border:1px solid #d6d8ce}a{color:#006980}footer{margin:22px 0;font-size:14px}
+@media(max-width:790px){.panels{grid-template-columns:repeat(2,minmax(0,1fr))}header h1{width:100%}body{padding:12px}}
+</style>
+<header><h1>Александр II · детали лица</h1><a href="contours.html">Общий чертёж</a></header>
+<nav aria-label="Выбор детали"><button id="prev" aria-label="Предыдущая деталь">←</button><select id="part" aria-label="Деталь лица"></select><button id="next" aria-label="Следующая деталь">→</button><span id="count"></span>
+<select id="view" aria-label="Ракурс"><option value="all">Все ракурсы с разметкой</option></select>
+<label><input type="checkbox" id="lines" checked> Обводка на портрете</label><label><input type="checkbox" id="before"> Исходный контур на наложении</label><label><input type="checkbox" id="align"> Локальное совмещение</label></nav>
+<p id="note"></p><main id="rows"></main>
+<footer><a id="png">Лист этой детали в PNG</a><a href="facial-feature-plates.zip">Все листы в ZIP</a><span>Терракота — референс · синий — текущая модель · серо-синий — предыдущая</span></footer>
+<script type="application/json" id="data">__FEATURE_DATA__</script>
+<script>
+const book=JSON.parse(document.getElementById('data').textContent), q=id=>document.getElementById(id), parts=Object.keys(book.parts), ns='http://www.w3.org/2000/svg';
+const colors={ref:'#a34516',before:'#516c99',after:'#006b82'},titles={ref:'Референс',before:'До',after:'После',overlay:'Наложение'};
+function make(svg,name,attrs){let child=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))child.setAttribute(k,v);svg.append(child);return child}
+function delta(view,id,k){
+ if(book.eyes.includes(k))return view.eyeShift||[0,0];
+ if(id==='head-left'&&(['nose_profile','chin','forehead','whisker_projection','preauricular'].includes(k)||k.startsWith('ear_')))return [-16,0];
+ return [0,0]}
+function exportLines(overlay,id,k,shift){
+ const vector=overlay.cloneNode(true),view=book.views[id];
+ vector.setAttribute('xmlns',ns);vector.setAttribute('width',view.size[0]);vector.setAttribute('height',view.size[1]);
+ vector.setAttribute('viewBox','0 0 '+view.size.join(' '));
+ const metadata=make(vector,'metadata',{});metadata.textContent=JSON.stringify({sources:book.sources,view:id,part:k,modelTranslation:shift});
+ const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(vector)],{type:'image/svg+xml'}));
+ const link=document.createElement('a');link.href=url;link.download=id+'-'+k+'.svg';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function panel(view,part,caseName,box,shift){
+ const fig=document.createElement('figure'),cap=document.createElement('figcaption'),svg=document.createElementNS(ns,'svg');cap.textContent=titles[caseName];fig.append(cap,svg);
+ svg.setAttribute('viewBox',[box[0],box[1],box[2]-box[0],box[3]-box[1]].join(' '));svg.setAttribute('role','img');svg.setAttribute('aria-label',book.parts[part]+' · '+view.title+' · '+titles[caseName]);
+ if(caseName!=='overlay'){
+  if(view[caseName]){make(svg,'image',{href:view[caseName].photo,width:view.size[0],height:view.size[1]});if(!(view[caseName].paths[part]?.length))cap.textContent+=' · без видимого контура'}
+  else {cap.textContent+=' · ракурс только у модели';return fig}}
+ const refVisible=view.ref?.paths[part]?.length;
+ const cases=caseName==='overlay'?(q('before').checked||!refVisible?['before','ref','after']:['ref','after']):q('lines').checked?[caseName]:[];
+ for(const c of cases){let lines=view[c]?.paths[part]||[];let d=lines.filter(l=>l.length>1).map(l=>'M'+l.map(p=>p.join(',')).join('L')).join('');
+  if(!d)continue;
+  if(caseName!=='overlay')make(svg,'path',{d,fill:'none',stroke:'#fff9ec','stroke-width':3,'vector-effect':'non-scaling-stroke',opacity:.72});
+  make(svg,'path',{'data-source':c,d,fill:'none',transform:caseName==='overlay'&&c!=='ref'?'translate('+shift.join(' ')+')':'','stroke':colors[c],'stroke-width':caseName==='overlay'?2:1.5,'stroke-dasharray':c==='before'&&caseName==='overlay'?'4 3':'none','stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'});}
+ return fig}
+function show(){
+ let k=q('part').value,index=parts.indexOf(k),views=Object.entries(book.views).filter(([,v])=>v.boxes?.[k]);let filter=q('view').value;
+ for(const opt of q('view').options)opt.disabled=opt.value!=='all'&&!views.some(([id])=>id===opt.value);
+ if(q('view').selectedOptions[0]?.disabled){filter='all';q('view').value=filter}
+ q('count').textContent=(index+1)+' из '+parts.length;q('prev').disabled=index===0;q('next').disabled=index+1===parts.length;
+ q('note').textContent=book.notes[k]||(book.eyes.includes(k)?'Референс обведён вручную. Контур модели измерен по видимой геометрии.':'Кадрирование одинаковое для всех четырёх столбцов.');q('png').href='features/'+k+'.png';
+ q('rows').replaceChildren();
+ for(const [id,v] of views){if(filter!=='all'&&filter!==id)continue;let shift=q('align').checked?delta(v,id,k):[0,0];let h=document.createElement('h2');h.textContent=v.title+(id==='head-three-quarter'?' · приблизительное совмещение':'')+(shift.some(x=>x!==0)?' · сдвиг на наложении ('+shift.join(', ')+') px':'');let row=document.createElement('div');row.className='panels';
+ for(const c of ['ref','before','after','overlay'])row.append(panel(v,k,c,v.boxes[k],shift));
+ const download=document.createElement('button');download.textContent='Контур в SVG';download.setAttribute('aria-label','Скачать контур · '+v.title);
+ download.onclick=()=>exportLines(row.lastElementChild.querySelector('svg'),id,k,shift);
+ h.append(' ',download);q('rows').append(h,row)}
+ history.replaceState(null,'','#'+k)}
+for(const k of parts)q('part').append(new Option(book.parts[k],k));for(const [id,v] of Object.entries(book.views))q('view').append(new Option(v.title,id));
+let start=location.hash.slice(1);q('part').value=parts.includes(start)?start:parts[0];
+for(const id of ['part','view','lines','before','align'])q(id).addEventListener('change',show);
+for(const [id,delta] of [['prev',-1],['next',1]])q(id).onclick=()=>{q('part').value=parts[parts.indexOf(q('part').value)+delta];show()};show();
+</script></html>

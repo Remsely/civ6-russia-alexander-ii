@@ -27,7 +27,10 @@ STRETCH_MM = 0.004      # ... if longer / shorter by this much as well
 RIGID = ('Buckle', 'Buttons', 'Orders', 'Spur_', 'Sole_', 'Eyes', 'CuffButtons_')
 RIGID_STRETCH = 0.02  # ... a rigid piece's edges should not change by more than this share
 FLIP_AREA = 1e-6        # m2: triangles smaller than this (a sliver in a crease) are not checked for turning over
-SLIDE = ('Eyes', 'Eyelids')  # spheres turning in place under the skin: they slide by it, not followed in 'layers'
+# Eyes slide beneath lids. Individual fiber tubes also do not form a continuous
+# layer: changing side of a nearby tube's tangent plane is not penetrating hair.
+# All of these objects still participate in the actual triangle clash check.
+SLIDE = ('Eyes', 'Eyelids', 'HairFibers')
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 ap = argparse.ArgumentParser(prog='stress.py')
@@ -36,6 +39,7 @@ ap.add_argument('--motion', required=True)
 ap.add_argument('--frames', default='')
 ap.add_argument('--save')
 ap.add_argument('--top', type=int, default=4, help='worst places shown per finding')
+ap.add_argument('--objects', default='', help='comma-separated exact mesh names for a scoped diagnostic; default checks all visible meshes')
 args = ap.parse_args(argv)
 
 sc = bpy.data.scenes[args.scene] if args.scene else bpy.context.scene
@@ -46,6 +50,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import motion  # noqa: E402
 
 meshes = [o for o in sc.objects if o.type == 'MESH' and not o.hide_render]
+if args.objects:
+    selected = {name.strip() for name in args.objects.split(',') if name.strip()}
+    missing = selected - {o.name for o in meshes}
+    if missing:
+        raise ValueError('Unknown or hidden diagnostic meshes: ' + ', '.join(sorted(missing)))
+    meshes = [o for o in meshes if o.name in selected]
+    print('SCOPED DIAGNOSTIC: ' + ', '.join(o.name for o in meshes) + '; other meshes are not checked')
 
 
 def state():
@@ -83,12 +94,9 @@ def tri_normals(co, tri):
 
 
 def bone_of(o, idx):
-    names = [g.name for g in o.vertex_groups]
-    best, w = '-', 0
-    for g in o.data.vertices[int(idx)].groups:
-        if g.weight > w:
-            best, w = names[g.group], g.weight
-    return best
+    bi, bw = WEIGHTS[o.name]
+    weights = bw[int(idx)]
+    return BONES[bi[int(idx), weights.argmax()]] if weights.any() else '-'
 
 
 def where(p):
@@ -103,34 +111,37 @@ bpy.context.view_layer.update()
 REST = state()
 TRI_POLY = {}
 PART = {}
+EDGES = {}
+# Read the same evaluated topology as state(): Solidify and similar modifiers
+# add vertices, edges and propagated weights that do not exist in o.data.
+BONES = [b.name for b in rig.data.bones]
+WEIGHTS = {}
+dg = bpy.context.evaluated_depsgraph_get()
 for o in meshes:
-    me = o.data
+    ev = o.evaluated_get(dg)
+    me = ev.to_mesh()
     me.calc_loop_triangles()
     tp = np.zeros(len(me.loop_triangles), np.int32); me.loop_triangles.foreach_get('polygon_index', tp)
     TRI_POLY[o.name] = tp
     if 'part' in me.attributes:
         pa = np.zeros(len(me.polygons), np.int32); me.attributes['part'].data.foreach_get('value', pa)
         PART[o.name] = pa
-EDGES = {}
-for o in meshes:
-    e = np.zeros(len(o.data.edges) * 2, np.int32); o.data.edges.foreach_get('vertices', e)
+    e = np.zeros(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', e)
     e = e.reshape(-1, 2)
     co = REST[o.name][0]
     l0 = np.linalg.norm(co[e[:, 0]] - co[e[:, 1]], axis=1)
     EDGES[o.name] = (e[l0 > 1e-5], l0[l0 > 1e-5])  # not the zero-length ones (welded seams)
-# per vertex: its weights as (bone index, weight) arrays, for the rest normals carried along (flips)
-BONES = [b.name for b in rig.data.bones]
-WEIGHTS = {}
-for o in meshes:
+    # Per evaluated vertex: weights for carrying rest normals into the pose.
     names = [g.name for g in o.vertex_groups]
-    bi = np.zeros((len(o.data.vertices), 8), np.int32); bw = np.zeros((len(o.data.vertices), 8))
-    for v in o.data.vertices:
+    bi = np.zeros((len(me.vertices), 8), np.int32); bw = np.zeros((len(me.vertices), 8))
+    for v in me.vertices:
         gs = sorted(((g.weight, names[g.group]) for g in v.groups if names[g.group] in BONES and g.weight > 0),
                     reverse=True)[:8]
         tot = sum(w for w, _ in gs) or 1.0
         for k, (w, n) in enumerate(gs):
             bi[v.index, k] = BONES.index(n); bw[v.index, k] = w / tot
     WEIGHTS[o.name] = (bi, bw)
+    ev.to_mesh_clear()
 
 # layer pairs: every vertex of a mesh near another mesh, held on its nearest triangle there
 LAYERS = {}
@@ -140,13 +151,13 @@ for o in meshes:
         LAYERS.setdefault(o.name, {})[lname] = ltri
 pairs = []
 for a in meshes:
-    if a.name in SLIDE:
+    if a.name in SLIDE or a.get('fiber_geometry', False):
         continue
     aco = REST[a.name][0]
     for b in meshes:
         bco = REST[b.name][0]
         for lb, ltri in LAYERS[b.name].items():
-            if not len(ltri) or b.name in SLIDE:
+            if not len(ltri) or b.name in SLIDE or b.get('fiber_geometry', False):
                 continue
             if a is b:
                 # within the uniform: only one layer's vertices over another
@@ -191,6 +202,8 @@ def rest_clash(st):
     trees = {}
     for o in meshes:
         co, tri = st[o.name]
+        if len(co) != len(REST[o.name][0]):
+            raise ValueError('%s changes evaluated vertex count at frame %s; stable topology required' % (o.name, f))
         for ln, lt in layers_of(o.name, co, tri, PART.get(o.name)).items():
             if len(lt):
                 trees[ln] = bvh(co, lt)

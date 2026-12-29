@@ -16,7 +16,9 @@ Sources: `art/source/alexander_ii_full.png` (full height, transparent background
 
 Names: portrait `LEADER_REMSELY_ALEXANDER_II_NEUTRAL`, fallback `FALLBACK_NEUTRAL_REMSELY_ALEXANDER_II`, icons `RemselysAlexanderII_Icon<size>`.
 
-`.blp` is cooked by the SDK cooker: `tools/build.py` (same as ModBuddy cooking, without ModBuddy). Without BLPs the portrait (setup and loading screens) and the fallback (diplomacy) do not work. The leader icon loads straight from `.dds` via `Data/Icons.sql` and works without BLPs. Required outputs: `Platforms/{Windows,MacOS}/BLPs/UI/Icons.blp` and `LeaderFallbacks.blp`.
+The loading screen uses Peter’s map through `LoadingInfo.BackgroundImage` in `mod/Data/GameDefines.sql`. The pipeline also generates the study image. Use `--no-install` for a local build. Omitting it replaces the installed mod.
+
+`.blp` is cooked by the SDK cooker: `tools/build.py --no-install` (same as ModBuddy cooking, without ModBuddy). Without BLPs the portrait (setup and loading screens) and the fallback (diplomacy) do not work. The leader icon loads straight from `.dds` via `Data/Icons.sql` and works without BLPs. Required outputs: `Platforms/{Windows,MacOS}/BLPs/UI/Icons.blp` and `LeaderFallbacks.blp`.
 
 Structural reference: `reference/samples/JFD-Russia-Elisabeth`.
 
@@ -30,6 +32,6 @@ The pipeline (all commands in `CLAUDE.md`, "Команды"):
 2. **Checks** — `tools/blend.py audit|render|clash|stress` (headless Blender 4.5): mesh and weight numbers, frames from the leader camera, object interpenetration, motion stress tests. Run after every step.
 3. **FBX export** — `art/3d/export_leader.py -- geometry` and `-- animation` (geometry in rest pose, triangulated, ≤4 bones per vertex, triangle group = material `LEAD_REMSELY_ALEXANDER_II_<part>`; the `idle` loop at 30 fps).
 4. **Asset assembly** — `art/3d/make_leader_asset.py`: `.fgx` via `tools/fbx_to_fgx.ps1`, `.geo`, `AlexanderII_Idle.anm`, Leader-class materials, BaseColor/Normal/Metalness/Gloss/AO textures into `mod/Textures`, `.ast`.
-5. **Wiring** — `tools/make_leader3d.py` (XLP, `Leader_BLP_Entry`, the `.dep` package, files in `.modinfo`; run after `make_art.py`, then `make_modbuddy.py`), then `tools/build.py` (the leader BLP).
+5. **Wiring** — `tools/make_leader3d.py` (XLP, `Leader_BLP_Entry`, the `.dep` package, files in `.modinfo`; run after `make_art.py`, then `make_modbuddy.py`), then `tools/build.py --no-install` (the leader BLP).
 
 The scripts generate `.geo`, `.anm` and `.ast` without Asset Editor; `tools/build.py` checks the cooked bone palettes before installation. The asset uses the vanilla Peter camera. See [3D import history](../3d-game-import.md) for the verified pipeline. Do not blindly rebuild the accepted head: `build_head.py` is not reproducible.

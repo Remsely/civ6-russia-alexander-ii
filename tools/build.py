@@ -7,6 +7,7 @@ Same cooker and arguments as ModBuddy's Civ6.targets (CookAssets): --pantry is t
 the art the mod requires (RequiredGameArtIDs in the .dep). The ArtDef cook is skipped on purpose: it only rewrites the
 .dep from the .Art.xml, and the mod ships its own .dep (see make_modbuddy.py).
 """
+import argparse
 import subprocess
 import sys
 from pathlib import Path
@@ -61,6 +62,9 @@ def cook() -> bool:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Cook mod assets and install by default.", allow_abbrev=False)
+    parser.add_argument("--no-install", action="store_true", help="build in the checkout only")
+    args = parser.parse_args()
     if not COOKER.is_file():
         print(f"cooker not found: {COOKER}")
         return 1
@@ -94,7 +98,7 @@ def main() -> int:
         except (ValueError, IndexError, KeyError, StopIteration, AssertionError) as error:
             print('FAIL: cooked leader bindings:', error)
             return 1
-    if "--no-install" in sys.argv:
+    if args.no_install:
         return 0
     return subprocess.call([sys.executable, str(ROOT / "tools" / "install.py")])
 

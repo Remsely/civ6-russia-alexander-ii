@@ -1,0 +1,476 @@
+{
+  "reference": {
+    "head-front": [
+      [
+        [
+          146,
+          320
+        ],
+        [
+          155,
+          323
+        ],
+        [
+          165,
+          326
+        ],
+        [
+          175,
+          328
+        ],
+        [
+          185,
+          328
+        ],
+        [
+          194,
+          325
+        ]
+      ],
+      [
+        [
+          317,
+          326
+        ],
+        [
+          327,
+          328
+        ],
+        [
+          338,
+          328
+        ],
+        [
+          348,
+          326
+        ],
+        [
+          357,
+          324
+        ],
+        [
+          365,
+          320
+        ]
+      ]
+    ],
+    "head-three-quarter": [
+      [
+        [
+          186,
+          325
+        ],
+        [
+          199,
+          327
+        ],
+        [
+          214,
+          329
+        ],
+        [
+          230,
+          329
+        ],
+        [
+          245,
+          327
+        ],
+        [
+          258,
+          324
+        ],
+        [
+          268,
+          320
+        ]
+      ]
+    ],
+    "head-right": [
+      [
+        [
+          311,
+          323
+        ],
+        [
+          324,
+          325
+        ],
+        [
+          339,
+          325
+        ],
+        [
+          352,
+          323
+        ],
+        [
+          365,
+          320
+        ]
+      ]
+    ],
+    "head-left": [
+      [
+        [
+          130,
+          326
+        ],
+        [
+          142,
+          329
+        ],
+        [
+          155,
+          330
+        ],
+        [
+          167,
+          328
+        ],
+        [
+          177,
+          325
+        ]
+      ]
+    ]
+  },
+  "baseline": {
+    "head-front": [
+      [
+        [
+          141,
+          313
+        ],
+        [
+          149,
+          317
+        ],
+        [
+          159,
+          321
+        ],
+        [
+          169,
+          322
+        ],
+        [
+          180,
+          322
+        ],
+        [
+          189,
+          320
+        ]
+      ],
+      [
+        [
+          331,
+          320
+        ],
+        [
+          341,
+          322
+        ],
+        [
+          351,
+          321
+        ],
+        [
+          361,
+          318
+        ],
+        [
+          369,
+          315
+        ]
+      ]
+    ],
+    "head-three-quarter": [
+      [
+        [
+          168,
+          317
+        ],
+        [
+          182,
+          320
+        ],
+        [
+          196,
+          321
+        ],
+        [
+          211,
+          322
+        ],
+        [
+          227,
+          321
+        ],
+        [
+          242,
+          319
+        ],
+        [
+          255,
+          316
+        ],
+        [
+          268,
+          313
+        ]
+      ]
+    ],
+    "head-right": [
+      [
+        [
+          291,
+          318
+        ],
+        [
+          304,
+          321
+        ],
+        [
+          318,
+          324
+        ],
+        [
+          334,
+          324
+        ],
+        [
+          348,
+          322
+        ],
+        [
+          360,
+          319
+        ]
+      ]
+    ],
+    "head-left": [
+      [
+        [
+          152,
+          322
+        ],
+        [
+          163,
+          324
+        ],
+        [
+          176,
+          325
+        ],
+        [
+          188,
+          323
+        ],
+        [
+          200,
+          320
+        ]
+      ]
+    ]
+  },
+  "publication": {
+    "head-front": [
+      [
+        [
+          148,
+          315
+        ],
+        [
+          158,
+          318
+        ],
+        [
+          169,
+          321
+        ],
+        [
+          180,
+          322
+        ],
+        [
+          191,
+          321
+        ]
+      ],
+      [
+        [
+          324,
+          321
+        ],
+        [
+          335,
+          322
+        ],
+        [
+          346,
+          322
+        ],
+        [
+          356,
+          320
+        ],
+        [
+          365,
+          317
+        ]
+      ]
+    ],
+    "head-three-quarter": [
+      [
+        [
+          173,
+          320
+        ],
+        [
+          188,
+          324
+        ],
+        [
+          203,
+          326
+        ],
+        [
+          219,
+          326
+        ],
+        [
+          235,
+          325
+        ],
+        [
+          250,
+          322
+        ],
+        [
+          263,
+          319
+        ]
+      ]
+    ],
+    "head-right": [
+      [
+        [
+          296,
+          321
+        ],
+        [
+          310,
+          324
+        ],
+        [
+          324,
+          326
+        ],
+        [
+          338,
+          326
+        ],
+        [
+          352,
+          324
+        ],
+        [
+          363,
+          321
+        ]
+      ]
+    ],
+    "head-left": [
+      [
+        [
+          152,
+          323
+        ],
+        [
+          164,
+          326
+        ],
+        [
+          177,
+          327
+        ],
+        [
+          189,
+          325
+        ],
+        [
+          200,
+          321
+        ]
+      ]
+    ]
+  },
+  "metadata": {
+    "coordinates": "Top-left pixel centres on the named 512 × 724 plates.",
+    "feature": "Approximate visible lower turn of the malar pad into the softer submalar cheek, expressed as a guide through the shaded transition. Each view and version was traced independently; leave the line open where the turn is obscured by hair or shadow.",
+    "interpretation": "This is a perceptual form guide. Illumination affects the visible transition; the line is not an occluding contour, a measured bone edge, or a calibrated 3D landmark.",
+    "scene_sha256": {
+      "baseline": "248485dddc0bdf8892251423164dfa2f2614f52a67d286321e548afad672c221",
+      "publication": "aed2eeab959c29fc3042af846f8ecd7eb841029c4909ca2fd7b5cea2510e0157"
+    },
+    "images": {
+      "reference": {
+        "head-front": {
+          "file": "art/source/alexander-ii-1860s/modeling/heads/front.png",
+          "sha256": "e51097235ad5ebc66da6e97cffc7ec14f4489aa4402eb460feb58ac421e96591"
+        },
+        "head-three-quarter": {
+          "file": "art/source/alexander-ii-1860s/modeling/heads/three-quarter.png",
+          "sha256": "18374b9c190193cb75d6e4c27016aabf6e18695cf6b24ce1694dfac07d0f996c"
+        },
+        "head-right": {
+          "file": "art/source/alexander-ii-1860s/modeling/heads/profile-nose-right.png",
+          "sha256": "f41be2f48397b538f67cc4e6d7640adcfb0ab4ac6d85381cfbe4a71a8d46c1f9"
+        },
+        "head-left": {
+          "file": "art/source/alexander-ii-1860s/modeling/heads/profile-nose-left.png",
+          "sha256": "af4638e3c63a9734112899e285538a5aa7016c4ac0abf370b2fb345404defe64"
+        }
+      },
+      "baseline": {
+        "head-front": {
+          "file": "art/build/rebuild-1860s/portrait-volume/baseline-views/head-front.png",
+          "sha256": "10e43a6857b5154efe3178ec23e9e9b9eaf3b7f157a70e93429c918495aa34c6"
+        },
+        "head-three-quarter": {
+          "file": "art/build/rebuild-1860s/portrait-volume/baseline-views/head-three-quarter.png",
+          "sha256": "9098ecf3ba81666df50479bfe8f219401ee0bce9c1ade9f8b11d4f409220df17"
+        },
+        "head-right": {
+          "file": "art/build/rebuild-1860s/portrait-volume/baseline-views/head-right.png",
+          "sha256": "4802eb2c545292586adb558535d028d0b99b025dd5ff82a6f5303fa7a1d399ce"
+        },
+        "head-left": {
+          "file": "art/build/rebuild-1860s/portrait-volume/baseline-views/head-left.png",
+          "sha256": "f06e790761ea1b0e0693986d7313a3ffc0b3543b0cae90849461933e450f2a0c"
+        }
+      },
+      "publication": {
+        "head-front": {
+          "file": "art/build/rebuild-1860s/portrait-volume/publication/portrait-views/head-front.png",
+          "sha256": "9924716f3a2bb088835ef4026bb854b053584ecbbe604aed324f7aedf42a5623"
+        },
+        "head-three-quarter": {
+          "file": "art/build/rebuild-1860s/portrait-volume/publication/portrait-views/head-three-quarter.png",
+          "sha256": "270fa85e76b3ae8df5e70b329f05e13c0ab75b2a2e2ea11ed08b358c1fb2f11b"
+        },
+        "head-right": {
+          "file": "art/build/rebuild-1860s/portrait-volume/publication/portrait-views/head-right.png",
+          "sha256": "868399305d3bac3c729a6245017d978731f27a06cf4fa00f19424cbf1784cc5d"
+        },
+        "head-left": {
+          "file": "art/build/rebuild-1860s/portrait-volume/publication/portrait-views/head-left.png",
+          "sha256": "1710c8fe6e6e8cbd05758e3d2eb2fbeda784ac708f46ddf1ff99ef5df7bb94ae"
+        }
+      }
+    },
+    "view_registration": "The baseline and publication audits agree on camera_world, ortho_height_H and pixel dimensions for all four views. Reference plates are independent observations."
+  }
+}

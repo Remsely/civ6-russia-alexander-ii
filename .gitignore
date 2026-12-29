@@ -45,6 +45,9 @@ cooker.log
 !art/3d/alexander_assembly.blend
 !art/3d/alexander_leader.blend
 !art/3d/head/*.glb
+!art/source/alexander-ii-1860s/modeling/reference-planes.blend
+!art/3d/rebuild_1860s/alexander_foundation.blend
+!art/3d/rebuild_1860s/alexander_portrait.blend
 
 # BLP 3D-лидера: собирает tools/build.py (сотни МБ)
 mod/Platforms/*/BLPs/leaders/
