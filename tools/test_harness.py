@@ -1,13 +1,37 @@
 """Run with python -m unittest discover -s tools -p test_harness.py."""
 from contextlib import redirect_stdout
 from decimal import Decimal
+import argparse
 import io
 from pathlib import Path
+import re
+import shlex
 import tempfile
 import unittest
 from unittest.mock import patch
 
 import harness as h
+
+
+class DocumentedCommands(unittest.TestCase):
+    def test_examples_parse_without_dispatch(self):
+        class Parsed(Exception):
+            pass
+
+        parse = argparse.ArgumentParser.parse_args
+
+        def stop_after_parse(parser, args):
+            parse(parser, args)
+            raise Parsed
+
+        with patch.object(argparse.ArgumentParser, "parse_args", stop_after_parse):
+            for name in ("AGENTS.md", "docs/harness.md"):
+                source = (h.ROOT/name).read_text(encoding="utf-8")
+                examples = set(re.findall(r"\.\\harness\.ps1([^\n`#|]*)", source))
+                self.assertTrue(examples, name)
+                for example in examples:
+                    with self.subTest(document=name, command=example), self.assertRaises(Parsed):
+                        h.main(shlex.split(example, posix=False))
 
 
 class HarnessTests(unittest.TestCase):
