@@ -25,7 +25,8 @@ class DocumentedCommands(unittest.TestCase):
             raise Parsed
 
         with patch.object(argparse.ArgumentParser, "parse_args", stop_after_parse):
-            for name in ("AGENTS.md", "docs/harness.md"):
+            for name in ("AGENTS.md", "docs/harness.md", ".agents/skills/civ6-3d-animation/SKILL.md",
+                         ".agents/skills/civ6-3d-head/SKILL.md", ".agents/skills/civ6-3d-review/SKILL.md"):
                 source = (h.ROOT/name).read_text(encoding="utf-8")
                 examples = set(re.findall(r"\.\\harness\.ps1([^\n`#|]*)", source))
                 self.assertTrue(examples, name)

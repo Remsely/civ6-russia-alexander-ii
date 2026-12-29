@@ -1,9 +1,11 @@
 ---
 name: civ6-mod-release
-description: Выпуск мода Civilization VI - архив для GitHub Releases, версия, CHANGELOG, описание, превью, Steam Workshop. Обязательно используй, когда пользователь просит собрать релиз или сборку для публикации, выложить на GitHub или в Workshop, обновить описание мода или README, сделать превью, поднять версию - даже если слово «релиз» не прозвучало.
+description: Локальный ZIP версии, выпуск мода, CHANGELOG, релизное описание и превью Workshop. Используй для упаковки, изменения версии и публикации в GitHub Releases или Steam Workshop.
 ---
 
 # Релиз мода
+
+Для локального ZIP запусти `.venv\Scripts\python.exe tools\package.py` из корня. Скрипт проверяет мод и перезаписывает архив текущей версии из `VERSION` и `.sha256` в `dist/release/`. Сверь хеш и состав с `.modinfo` и `<Files>`. На этом локальная упаковка завершена.
 
 Порядок выпуска (проверка, версия, package.py, тег, `gh release`, Workshop) - в `docs/ru/RELEASING.md`, проверка в игре - в `docs/ru/TESTING.md`; здесь только правила и грабли.
 

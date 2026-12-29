@@ -16,7 +16,9 @@
 
 Имена: портрет `LEADER_REMSELY_ALEXANDER_II_NEUTRAL`, fallback `FALLBACK_NEUTRAL_REMSELY_ALEXANDER_II`, иконки `RemselysAlexanderII_Icon<размер>`.
 
-`.blp` собирает cooker SDK: `tools/build.py` (то же, что cooking в ModBuddy, без ModBuddy). Без BLP не работают портрет (экран выбора и загрузки) и fallback (дипломатия). Иконки лидера грузятся прямо из `.dds` через `Data/Icons.sql` и работают без BLP. Нужные результаты: `Platforms/{Windows,MacOS}/BLPs/UI/Icons.blp` и `LeaderFallbacks.blp`.
+Фон экрана загрузки выбирает `LoadingInfo.BackgroundImage` в `mod/Data/GameDefines.sql`. Сейчас подключена карта Петра. Изображение кабинета генерируется отдельно. Для локальной сборки укажите `--no-install`. Без флага сборщик заменяет установленный мод.
+
+`.blp` собирает cooker SDK: `tools/build.py --no-install` (то же, что cooking в ModBuddy, без ModBuddy). Без BLP не работают портрет (экран выбора и загрузки) и fallback (дипломатия). Иконки лидера грузятся прямо из `.dds` через `Data/Icons.sql` и работают без BLP. Нужные результаты: `Platforms/{Windows,MacOS}/BLPs/UI/Icons.blp` и `LeaderFallbacks.blp`.
 
 Ориентир по структуре — `reference/samples/JFD-Russia-Elisabeth`.
 
@@ -30,6 +32,6 @@
 2. **Проверка** — `tools/blend.py audit|render|clash|stress` (фоновый Blender 4.5): числа по сеткам и весам, кадры с камеры лидера, проходы объектов друг сквозь друга, стресс-тесты движения. Прогонять после каждого шага.
 3. **Экспорт FBX** — `art/3d/export_leader.py -- geometry` и `-- animation` (геометрия в позе покоя, триангулированная, ≤4 костей на вершину, группа треугольников = материал `LEAD_REMSELY_ALEXANDER_II_<часть>`; петля `idle` в 30 к/с).
 4. **Сборка ассета** — `art/3d/make_leader_asset.py`: `.fgx` через `tools/fbx_to_fgx.ps1`, `.geo`, `AlexanderII_Idle.anm`, материалы класса `Leader`, текстуры BaseColor/Normal/Metalness/Gloss/AO в `mod/Textures`, `.ast`.
-5. **Подключение** — `tools/make_leader3d.py` (XLP, `Leader_BLP_Entry`, пакет в `.dep`, файлы в `.modinfo`; запускать после `make_art.py`, затем `make_modbuddy.py`), затем `tools/build.py` (BLP лидера).
+5. **Подключение** — `tools/make_leader3d.py` (XLP, `Leader_BLP_Entry`, пакет в `.dep`, файлы в `.modinfo`; запускать после `make_art.py`, затем `make_modbuddy.py`), затем `tools/build.py --no-install` (BLP лидера).
 
 Скрипты создают `.geo`, `.anm` и `.ast` без Asset Editor; `tools/build.py` проверяет палитры костей перед установкой. В ассете используется ванильная камера Петра. Подробности — в [истории импорта](../3d-game-import.md). Не пересобирайте готовую голову вслепую: `build_head.py` неповторяем.
