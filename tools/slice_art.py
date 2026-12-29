@@ -2,8 +2,8 @@
 
 Вход:  art/source/alexander_ii_full.png  (в полный рост, прозрачный фон) -> портрет
        art/source/alexander_ii_short.png (по пояс, прозрачный фон)       -> иконка
-       art/source/cabinet.png (кабинет, 16:9)                            -> фон экрана загрузки
-       art/source/diplomacy.png (тёмный зал, 16:9)                       -> фон fallback-картинки и задний план 3D-лидера в дипломатии
+       art/source/cabinet_blue_winter.png (Синий кабинет)                -> фон экрана загрузки
+       art/source/diplomacy_petrovsky_night.png (Петровский зал)        -> фон fallback-картинки и задний план 3D-лидера
 Выход: art/build/portrait_827x1024.png, fallback_827x1024.png, background_loading_1920x955.png, scene_1920x1010.png,
        art/build/icon_<размер>.png (круглая иконка лидера, 8 размеров)
 
@@ -15,8 +15,8 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE_FULL = ROOT / "art" / "source" / "alexander_ii_full.png"
 SOURCE_SHORT = ROOT / "art" / "source" / "alexander_ii_short.png"
-SOURCE_CABINET = ROOT / "art" / "source" / "cabinet.png"
-SOURCE_DIPLOMACY = ROOT / "art" / "source" / "diplomacy.png"
+SOURCE_CABINET = ROOT / "art" / "source" / "cabinet_blue_winter.png"
+SOURCE_DIPLOMACY = ROOT / "art" / "source" / "diplomacy_petrovsky_night.png"
 BUILD = ROOT / "art" / "build"
 
 PORTRAIT_SIZE = (827, 1024)
@@ -28,7 +28,7 @@ PORTRAIT_CROP = (206, -73, 901, 787)
 # сдвинут так, чтобы голова стояла на x~290 (у основного на x~385; по скриншоту 258 было чуть левее центра).
 SELECT_CROP = (289, -73, 984, 787)  # left, top, right, bottom; пропорции 695x860 = 827x1024
 LOADING_SIZE = (1920, 955)  # LoadScreen: StretchMode="Auto" - родной размер по центру; рамка экрана ~1920x955 (по скриншоту)
-LOADING_CROP_TOP = 60  # из кабинета 1672x941 берётся полоса 1672x832 (пропорции 1920x955), отзеркаленная: свет и свечи слева, тёмная часть под портретом
+LOADING_CROP_TOP = 60  # из кабинета 1672x941 берётся полоса 1672x832 (пропорции 1920x955)
 FALLBACK_SIZE = (2731, 1024)
 # Задний план 3D-лидера (LeaderScene.lua: слои <лидер без LEADER_>_1..SceneLayers, растянуты на весь экран, StretchMode="Fill").
 # Размер ванильного последнего слоя (CLEOPATRA_4: 1920x1010); зал 16:9 сжат в него целиком, на экране 16:9 пропорции свои.
@@ -84,7 +84,7 @@ def main() -> None:
     Image.open(SOURCE_DIPLOMACY).convert("RGBA").resize(SCENE_SIZE, Image.LANCZOS).save(BUILD / "scene_1920x1010.png")
     cabinet = Image.open(SOURCE_CABINET).convert("RGBA")
     strip = cabinet.crop((0, LOADING_CROP_TOP, cabinet.width, LOADING_CROP_TOP + round(cabinet.width * LOADING_SIZE[1] / LOADING_SIZE[0])))
-    strip.transpose(Image.FLIP_LEFT_RIGHT).resize(LOADING_SIZE, Image.LANCZOS).save(BUILD / "background_loading_1920x955.png")
+    strip.resize(LOADING_SIZE, Image.LANCZOS).save(BUILD / "background_loading_1920x955.png")
     short = Image.open(SOURCE_SHORT).convert("RGBA")
     for size in ICON_SIZES:
         icon(short, size).save(BUILD / f"icon_{size}.png")
