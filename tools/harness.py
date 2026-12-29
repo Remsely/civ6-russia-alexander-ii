@@ -104,8 +104,18 @@ def free_gib():
 
 def run_blender(cmd, log):
     if sys.platform == "win32":
+        profile = os.environ.get("HARNESS_VRAM") == "1"
+        if profile:
+            import portrait_vram
+            cmd = portrait_vram.instrument(cmd)
         try:
-            return harness_worker.run(JOB.get(), cmd, log, ROOT)
+            peak = harness_worker.run(JOB.get(), cmd, log, ROOT)
+            if profile:
+                with log.open("rb") as stream:
+                    reports = [line.decode("utf-8", "replace").strip()
+                               for line in stream if line.startswith(b"DXGI ")]
+                print("\n".join(reports) or "DXGI unavailable: no completed samples", flush=True)
+            return peak
         except subprocess.TimeoutExpired as exc:
             raise ValueError(f"Blender timed out. See {log}") from exc
     with log.open("wb") as stream, subprocess.Popen(
@@ -355,6 +365,8 @@ def main(argv=None):
     cli = argparse.ArgumentParser(
         description="1860s portrait | No Blender: status, frame, impact, context, usage, video, scan --show, build --plan.",
         epilog="Blender: check, scan, build, delta, groom, surfaces, assets, probe, eyelids. part writes a prototype. video --sheet writes a filmstrip. See docs/harness.md.")
+    cli.add_argument("--vram", action="store_true",
+                     help="sample local GPU memory in new Blender processes on Windows, e.g. --vram check --full")
     sub = cli.add_subparsers(dest="action")
     sub.add_parser("status", help="active scene, tools and verified preview (default)")
     sub.add_parser("usage", help="read recorded request counts and tokens").add_argument("trial")
@@ -408,6 +420,11 @@ def main(argv=None):
         "seconds")
     sub.add_parser("impact", help="trace a module or asset to assembly and checks").add_argument("module")
     args = cli.parse_args(argv)
+    if args.vram:
+        if sys.platform != "win32":
+            cli.error("--vram requires Windows DXGI")
+        os.environ["HARNESS_VRAM"] = "1"
+        print("DXGI monitoring for new Blender processes. Cached stages have no new measurements.")
     if args.action == "rust":
         import portrait_rust
         portrait_rust.run(sys.modules[__name__], args)

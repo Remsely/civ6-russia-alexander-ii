@@ -16,8 +16,6 @@ from mathutils.bvhtree import BVHTree
 
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "tools/blender"))
-from head_sections import cut_triangles
 
 
 # A positive azimuth sees the subject's anatomical left.
@@ -124,6 +122,13 @@ def topology(obj):
 
 
 def surface_data(body):
+    # Section charts are only needed by the standalone foundation and face reviews.
+    sys.path.insert(0, str(ROOT / "tools/blender"))
+    try:
+        from head_sections import cut_triangles
+    finally:
+        sys.path.pop(0)
+
     graph = bpy.context.evaluated_depsgraph_get()
     evaluated = body.evaluated_get(graph)
     mesh = evaluated.to_mesh()
